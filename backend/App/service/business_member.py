@@ -12,7 +12,14 @@ from App.db.models.business_members import (
 from App.repositories.business import BusinessRepository
 from App.repositories.business_member import BusinessMemberRepository
 from App.repositories.user import UserRepository
-from App.service.errors import conflict_message, response_404, response_409
+from App.service.errors import (
+    conflict_message,
+    response_403,
+    response_404,
+    response_409_inactive,
+    response_409_inactive_owner,
+    response_409_owner_admin,
+)
 
 UNIQUE_MESSAGES = {
     "business_members_user_business_unique": "This user is already a member of this business",
@@ -48,14 +55,14 @@ class BusinessMemberService:
             raise response_404("Business")
 
         if not business.active:
-            raise response_409("Business")
+            raise response_409_inactive("Business")
 
         user = self.user_repo.get(data.user_id)
         if user is None:
             raise response_404("User")
 
         if not user.active:
-            raise response_409("User")
+            raise response_409_inactive("User")
 
         member = BusinessMembers(**data.model_dump(), business_id=business_id)
 
@@ -79,12 +86,19 @@ class BusinessMemberService:
         changes = data.model_dump(exclude_unset=True)
         is_admin = changes.get("is_admin", business_member.is_admin)
         is_provider = changes.get("is_provider", business_member.is_provider)
+        is_owner = business_member.is_owner
+
+        if is_owner and changes.get("active") is False:
+            raise response_409_inactive_owner()
 
         if not (is_admin or is_provider):
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail={"Error": "A member must be an admin, provide or both"},
+                detail={"Error": "A member must be an admin, provider or both"},
             )
+
+        if is_owner and not is_admin:
+            raise response_409_owner_admin()
 
         try:
             return self.repo.update(business_member, changes)
@@ -104,3 +118,24 @@ class BusinessMemberService:
         return self.repo.list_by_business(
             business_id, active=active, limit=limit, offset=offset
         )
+
+    def require_member(
+        self, *, business_id: uuid.UUID, user_id: uuid.UUID
+    ) -> BusinessMembers:
+
+        business_member = self.repo.get_by_user_and_business(
+            business_id=business_id, user_id=user_id
+        )
+
+        if business_member is None or not business_member.active:
+            raise response_404("Member")
+
+        business = self.business_repo.get(business_member.business_id)
+
+        if business is None:
+            raise response_404("Member")
+
+        if not business.active:
+            raise response_403("Business is inactive")
+
+        return business_member

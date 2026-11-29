@@ -23,6 +23,10 @@ class BusinessMemberRepository(ABC):
         pass
 
     @abstractmethod
+    def lock_provider(self, provider_id: uuid.UUID) -> BusinessMembers | None:
+        pass
+
+    @abstractmethod
     def list_by_business(
         self,
         business_id: uuid.UUID,
@@ -34,7 +38,9 @@ class BusinessMemberRepository(ABC):
         pass
 
     @abstractmethod
-    def lock_provider(self, provider_id: uuid.UUID) -> BusinessMembers | None:
+    def get_by_user_and_business(
+        self, *, business_id: uuid.UUID, user_id: uuid.UUID
+    ) -> BusinessMembers | None:
         pass
 
 
@@ -93,4 +99,14 @@ class SQLBusinessMembersRepository(BusinessMemberRepository):
             .where(BusinessMembers.id == provider_id)
             .with_for_update()
         )
+        return self.session.exec(statement).one_or_none()
+
+    def get_by_user_and_business(
+        self, *, business_id: uuid.UUID, user_id: uuid.UUID
+    ) -> BusinessMembers | None:
+        statement = select(BusinessMembers).where(
+            BusinessMembers.business_id == business_id,
+            BusinessMembers.user_id == user_id,
+        )
+
         return self.session.exec(statement).one_or_none()

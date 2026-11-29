@@ -20,10 +20,10 @@ def response_404(type_of_missing: str):
     )
 
 
-def response_409(type_of_missing: str):
+def response_409_inactive(type_of_inactive: str):
     return HTTPException(
         status_code=status.HTTP_409_CONFLICT,
-        detail={"Error": f"{type_of_missing} not active"},
+        detail={"Error": f"{type_of_inactive} not active"},
     )
 
 
@@ -35,10 +35,10 @@ def response_401_login():
     )
 
 
-def response_403():
+def response_403(message: str):
     return HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
-        detail={"Error": "Account is inactive"},
+        detail={"Error": message},
     )
 
 
@@ -47,4 +47,18 @@ def response_401_token():
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail={"Error": "Could not validate credentials"},
         headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+def response_409_owner_admin():
+    return HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail={"Error": "An owner must be an admin"},
+    )
+
+
+def response_409_inactive_owner():
+    return HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail={"Error": "The owner cannot be deactivated"},
     )

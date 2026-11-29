@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Depends, Query, status
 
 from App.db.models.customer import (
     Customer,
@@ -9,9 +9,13 @@ from App.db.models.customer import (
     CustomerPublic,
     CustomerUpdate,
 )
-from App.dependencies.dependencies import CustomerServiceDep
+from App.dependencies.dependencies import CustomerServiceDep, get_current_member
 
-router = APIRouter(prefix="/business/{business_id}/customers", tags=["customers"])
+router = APIRouter(
+    prefix="/business/{business_id}/customers",
+    tags=["Customers"],
+    dependencies=[Depends(get_current_member)],
+)
 
 
 @router.post("/", response_model=CustomerPublic, status_code=status.HTTP_201_CREATED)

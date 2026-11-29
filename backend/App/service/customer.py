@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from App.db.models.customer import Customer, CustomerCreate, CustomerUpdate
 from App.repositories.business import BusinessRepository
 from App.repositories.customer import CustomerRepository
-from App.service.errors import conflict_message, response_404, response_409
+from App.service.errors import conflict_message, response_404, response_409_inactive
 
 UNIQUE_MESSAGES = {
     "customers_business_email_unique": "A customer with that email already exists in this business",
@@ -50,7 +50,7 @@ class CustomerService:
             raise response_404("Business")
 
         if not business.active:
-            raise response_409("Business")
+            raise response_409_inactive("Business")
 
         customer = Customer(
             **data.model_dump(exclude={"consent"}),
@@ -99,7 +99,7 @@ class CustomerService:
             raise response_404("Business")
 
         if not business.active:
-            raise response_409("Business")
+            raise response_409_inactive("Business")
 
         return self.repo.list_by_business(
             business_id, active=active, limit=limit, offset=offset

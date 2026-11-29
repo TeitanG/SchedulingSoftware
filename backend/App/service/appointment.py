@@ -14,6 +14,7 @@ from App.db.models.appointment import (
     AppointmentStatusUpdate,
 )
 from App.db.models.appointment_status_history import AppointmentStatusHistory
+from App.db.models.business_members import BusinessMembers
 from App.db.models.common import WEEKDAYS, AppointmentStatus, utc_now
 from App.repositories.appointment import AppointmentRepository
 from App.repositories.availability import AvailabilityRepository
@@ -22,7 +23,12 @@ from App.repositories.business_member import BusinessMemberRepository
 from App.repositories.customer import CustomerRepository
 from App.repositories.provider_service import ProviderServiceRepository
 from App.repositories.service_repository import ServiceRepository
-from App.service.errors import conflict_message, response_404, response_409
+from App.service.errors import (
+    conflict_message,
+    response_403,
+    response_404,
+    response_409_inactive,
+)
 
 UNIQUE_MESSAGES = {
     "appointments_booking_code_unique": "Could not generate the booking code, try again",
@@ -77,14 +83,25 @@ class AppointmentService:
             status_code=status.HTTP_409_CONFLICT, detail={"Error": message}
         )
 
-    def create(self, business_id: uuid.UUID, data: AppointmentCreate) -> Appointment:
+    def _check_access(self, member: BusinessMembers, provider_id: uuid.UUID) -> None:
+
+        is_own_appointment = provider_id == member.id
+
+        if not (member.is_admin or is_own_appointment):
+            raise response_403("Not allowed")
+
+    def create(
+        self, business_id: uuid.UUID, data: AppointmentCreate, member: BusinessMembers
+    ) -> Appointment:
         business = self.business.get(business_id)
 
         if not business:
             raise response_404("Business")
 
         if not business.active:
-            raise response_409("Business")
+            raise response_409_inactive("Business")
+
+        self._check_access(member=member, provider_id=data.provider_id)
 
         blocked_provider = self.members.lock_provider(data.provider_id)
 
@@ -98,7 +115,7 @@ class AppointmentService:
             )
 
         if not blocked_provider.active:
-            raise response_409("Provider")
+            raise response_409_inactive("Provider")
 
         service = self.services.get(data.service_id)
 
@@ -106,7 +123,7 @@ class AppointmentService:
             raise response_404("Service")
 
         if not service.active:
-            raise response_409("Service")
+            raise response_409_inactive("Service")
 
         provider_service = self.providers_services.get(
             member_id=blocked_provider.id, service_id=service.id
@@ -124,7 +141,7 @@ class AppointmentService:
             raise response_404("Client")
 
         if not client.active:
-            raise response_409("Client")
+            raise response_409_inactive("Client")
 
         ends_at = data.starts_at + timedelta(minutes=service.duration)
 
@@ -183,6 +200,7 @@ class AppointmentService:
             appointment_id=appointment.id,
             old_status=None,
             new_status=AppointmentStatus.pending,
+            changed_by=member.user_id,
         )
 
         try:
@@ -190,20 +208,25 @@ class AppointmentService:
         except IntegrityError as error:
             self._raise_if_conflict(error)
 
-    def get(self, business_id: uuid.UUID, appointment_id: uuid.UUID) -> Appointment:
+    def get(
+        self, business_id: uuid.UUID, appointment_id: uuid.UUID, member: BusinessMembers
+    ) -> Appointment:
 
         appointment = self.repo.get_by_business(
             appointment_id=appointment_id, business_id=business_id
         )
-
         if appointment is None:
             raise response_404("Appointment")
+
+        self._check_access(member=member, provider_id=appointment.provider_id)
+
         return appointment
 
     def list_by_business(
         self,
         business_id: uuid.UUID,
         *,
+        member: BusinessMembers,
         appointment_status: AppointmentStatus | None = None,
         limit: int = 50,
         offset: int = 0,
@@ -213,8 +236,14 @@ class AppointmentService:
         if business is None:
             raise response_404("Business")
 
+        provider_id = None if member.is_admin else member.id
+
         return self.repo.list_by_business(
-            business_id, status=appointment_status, limit=limit, offset=offset
+            business_id=business_id,
+            provider_id=provider_id,
+            status=appointment_status,
+            limit=limit,
+            offset=offset,
         )
 
     def update_status(
@@ -222,9 +251,13 @@ class AppointmentService:
         business_id: uuid.UUID,
         appointment_id: uuid.UUID,
         data: AppointmentStatusUpdate,
+        member: BusinessMembers,
     ) -> Appointment:
 
-        appointment = self.get(business_id=business_id, appointment_id=appointment_id)
+        appointment = self.get(
+            business_id=business_id, appointment_id=appointment_id, member=member
+        )
+
 
         current = appointment.status
         new = data.status
@@ -239,7 +272,7 @@ class AppointmentService:
             appointment_id=appointment.id,
             old_status=current,
             new_status=new,
-            changed_by=None,  # TODO: usuario del token cuando haya login
+            changed_by=member.user_id,
         )
         return self.repo.update_status(appointment, history)
 
@@ -248,6 +281,10 @@ class AppointmentService:
         business_id: uuid.UUID,
         appointment_id: uuid.UUID,
         data: AppointmentNotesUpdate,
+        member: BusinessMembers,
     ) -> Appointment:
-        appointment = self.get(business_id=business_id, appointment_id=appointment_id)
+        appointment = self.get(
+            business_id=business_id, appointment_id=appointment_id, member=member
+        )
+
         return self.repo.update_notes(appointment, data.notes)

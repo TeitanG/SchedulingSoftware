@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from App.db.models.service import Service, ServiceCreate, ServiceUpdate
 from App.repositories.business import BusinessRepository
 from App.repositories.service_repository import ServiceRepository
-from App.service.errors import conflict_message, response_404, response_409
+from App.service.errors import conflict_message, response_404, response_409_inactive
 
 UNIQUE_MESSAGES = {
     "services_business_name_unique": "Business already have a service with this name",
@@ -33,7 +33,7 @@ class CatalogService:
             raise response_404("Business")
 
         if not business.active:
-            raise response_409("Business")
+            raise response_409_inactive("Business")
         service = Service(**data.model_dump(), business_id=business_id)
 
         try:
@@ -73,7 +73,7 @@ class CatalogService:
         if business is None:
             raise response_404("Business")
         if not business.active:
-            raise response_409("Business")
+            raise response_409_inactive("Business")
 
         return self.repo.list_by_business(
             business_id, active=active, limit=limit, offset=offset

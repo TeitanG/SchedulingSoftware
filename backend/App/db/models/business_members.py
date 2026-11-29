@@ -55,6 +55,7 @@ class BusinessMembersPublic(BusinessMembersBase):
     user_id: uuid.UUID
     business_id: uuid.UUID
     created_at: datetime
+    is_owner: bool
 
 
 class BusinessMembersCreate(BusinessMembersBase):

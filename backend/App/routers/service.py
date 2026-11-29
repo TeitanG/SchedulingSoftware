@@ -1,15 +1,28 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Depends, Query, status
 
 from App.db.models.service import Service, ServiceCreate, ServicePublic, ServiceUpdate
-from App.dependencies.dependencies import ServiceServiceDep
+from App.dependencies.dependencies import (
+    ServiceServiceDep,
+    get_admin,
+    get_current_member,
+)
 
-router = APIRouter(prefix="/business/{business_id}/services", tags=["Service"])
+router = APIRouter(
+    prefix="/business/{business_id}/services",
+    tags=["Service"],
+    dependencies=[Depends(get_current_member)],
+)
 
 
-@router.post("/", response_model=ServicePublic, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/",
+    response_model=ServicePublic,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(get_admin)],
+)
 def create_service(
     business_id: uuid.UUID, data: ServiceCreate, services: ServiceServiceDep
 ) -> Service:
@@ -36,7 +49,9 @@ def get_service(
     return services.get(business_id, service_id)
 
 
-@router.patch("/{service_id}", response_model=ServicePublic)
+@router.patch(
+    "/{service_id}", response_model=ServicePublic, dependencies=[Depends(get_admin)]
+)
 def patch_service(
     business_id: uuid.UUID,
     service_id: uuid.UUID,

@@ -21,6 +21,7 @@ class AppointmentRepository(ABC):
         self,
         business_id: uuid.UUID,
         *,
+        provider_id: uuid.UUID | None,
         status: AppointmentStatus | None,
         limit: int,
         offset: int,
@@ -52,7 +53,11 @@ class AppointmentRepository(ABC):
         pass
 
     @abstractmethod
-    def update_notes(self, appointment: Appointment, notes: str | None) -> Appointment:
+    def update_notes(
+        self,
+        appointment: Appointment,
+        notes: str | None,
+    ) -> Appointment:
         pass
 
 
@@ -67,6 +72,7 @@ class SQLAppointmentRepository(AppointmentRepository):
         self,
         business_id: uuid.UUID,
         *,
+        provider_id: uuid.UUID | None,
         status: AppointmentStatus | None = None,
         limit: int = 50,
         offset: int = 0,
@@ -79,6 +85,9 @@ class SQLAppointmentRepository(AppointmentRepository):
 
         if status is not None:
             statement = statement.where(Appointment.status == status)
+
+        if provider_id is not None:
+            statement = statement.where(Appointment.provider_id == provider_id)
 
         statement = (
             statement.order_by(col(Appointment.starts_at), col(Appointment.id))
@@ -146,7 +155,11 @@ class SQLAppointmentRepository(AppointmentRepository):
         self.session.refresh(appointment)
         return appointment
 
-    def update_notes(self, appointment: Appointment, notes: str | None) -> Appointment:
+    def update_notes(
+        self,
+        appointment: Appointment,
+        notes: str | None,
+    ) -> Appointment:
         appointment.notes = notes
         self.session.add(appointment)
         try:

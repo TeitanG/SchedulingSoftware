@@ -20,7 +20,7 @@ class AuthService:
             raise response_401_login()
 
         if not user.active:
-            raise response_403()
+            raise response_403("Account is inactive")
         return create_access_token(user.id)
 
     def get_current_user(self, token: str) -> User:

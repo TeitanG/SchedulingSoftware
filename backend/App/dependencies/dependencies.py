@@ -1,3 +1,4 @@
+import uuid
 from typing import Annotated
 
 from fastapi import Depends
@@ -5,6 +6,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel import Session
 
 from App.db.engine import get_session
+from App.db.models.business_members import BusinessMembers
 from App.db.models.user import User
 from App.repositories.appointment import SQLAppointmentRepository
 from App.repositories.appointment_history import SQLAppointmentStatusHistoryRepository
@@ -22,7 +24,7 @@ from App.service.availability import AvailabilityService
 from App.service.business import BusinessService
 from App.service.business_member import BusinessMemberService
 from App.service.customer import CustomerService
-from App.service.errors import response_401_token
+from App.service.errors import response_401_token, response_403
 from App.service.service import CatalogService
 from App.service.service_provider import ServiceProviderService
 from App.service.user import UserService
@@ -146,3 +148,46 @@ def get_current_user(
 
 
 CurrentUserDep = Annotated[User, Depends(get_current_user)]
+
+
+def get_current_member(
+    business_id: uuid.UUID,
+    current_user: CurrentUserDep,
+    service: BusinessMemberServiceDep,
+) -> BusinessMembers:
+    return service.require_member(business_id=business_id, user_id=current_user.id)
+
+
+MemberDep = Annotated[BusinessMembers, Depends(get_current_member)]
+
+
+def get_admin(member: MemberDep) -> BusinessMembers:
+    if not member.is_admin:
+        raise response_403("Not allowed")
+    return member
+
+
+AdminDep = Annotated[BusinessMembers, Depends(get_admin)]
+
+
+def get_owner(member: MemberDep) -> BusinessMembers:
+    if not member.is_owner:
+        raise response_403("Not allowed")
+
+    return member
+
+
+OwnerDep = Annotated[BusinessMembers, Depends(get_owner)]
+
+
+def get_self_or_admin(member: MemberDep, member_id: uuid.UUID) -> BusinessMembers:
+
+    is_self = member.id == member_id
+
+    if not (is_self or member.is_admin):
+        raise response_403("Not allowed")
+
+    return member
+
+
+ProviderOrAdminDep = Annotated[BusinessMembers, Depends(get_self_or_admin)]

@@ -1,10 +1,18 @@
 from App.dependencies.dependencies import (
+    AdminDep,
     AppointmentServiceDep,
     AppointmentStatusHistoryServiceDep,
     AuthServiceDep,
     AvailabilityServiceDep,
     BusinessServiceDep,
     CurrentUserDep,
+    MemberDep,
+    OwnerDep,
+    ProviderOrAdminDep,
     SessionDep,
     UserServiceDep,
+    get_admin,
+    get_current_member,
+    get_owner,
+    get_self_or_admin,
 )
