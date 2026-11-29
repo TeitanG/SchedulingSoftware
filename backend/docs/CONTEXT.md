@@ -1,6 +1,6 @@
 Contexto del proyecto: SchedulingSoftware (backend)
 
-    Documento para retomar el trabajo en una conversación nueva o para que alguien nuevo entienda el proyecto. Última actualización: 2026-11-27. Las decisiones de diseño y su motivo están en docs/DECISIONS.md.
+    Documento para retomar el trabajo en una conversación nueva o para que alguien nuevo entienda el proyecto. Última actualización: 2026-11-29. Las decisiones de diseño y su motivo están en docs/DECISIONS.md.
 
 1. Qué es
 
@@ -42,7 +42,7 @@ backend/
     │   └── models/                   ← un archivo por entidad + common.py + auth.py (LoginRequest, TokenResponse)
     ├── repositories/                 ← un archivo por entidad: clase abstracta (ABC) + implementación SQL<X>Repository
     ├── service/                      ← lógica de negocio, un archivo por entidad + auth.py + errors.py
-    ├── dependencies/dependencies.py  ← SessionDep, los <X>ServiceDep y CurrentUserDep
+    ├── dependencies/dependencies.py  ← SessionDep, los <X>ServiceDep, CurrentUserDep y MemberDep / AdminDep / OwnerDep
     └── routers/                      ← un router por entidad + auth.py; __init__.py decide cuáles se incluyen
 
 Ya no quedan archivos de Mongo.
@@ -101,13 +101,27 @@ Hecho:
     Paso 2 – Login: POST /auth/login → access token JWT (HS256, 10 min, sub + exp). Mismo 401 para email inexistente y contraseña incorrecta; 403 si la cuenta está inactiva.
     Paso 3 – Usuario actual: get_current_user / CurrentUserDep (carga el usuario de la BD en cada petición) y GET /auth/me.
 
-    Paso 4 (parte 1) – Columnas de roles (migración c8fa27da7e9a): users.is_platform_admin y business_members.is_owner, ambas con server_default false y fuera de los modelos Create/Update/Public. Índices únicos parciales business_members_one_owner_per_business (business_id) y business_members_one_business_per_owner (user_id), los dos WHERE is_owner, y CHECK business_members_owner_is_admin (NOT is_owner OR is_admin). El downgrade se detiene si hay dueños o administradores de la plataforma.
+    Paso 4 (parte 1) – Columnas de roles (migración c8fa27da7e9a): users.is_platform_admin y business_members.is_owner, ambas con server_default false y fuera de los modelos Create/Update (is_owner sí sale en BusinessMembersPublic; is_platform_admin no sale en ninguno). Índices únicos parciales business_members_one_owner_per_business (business_id) y business_members_one_business_per_owner (user_id), los dos WHERE is_owner, y CHECK business_members_owner_is_admin (NOT is_owner OR is_admin). El downgrade se detiene si hay dueños o administradores de la plataforma. Reglas probadas en psql.
+
+    Paso 4 (parte 2) – Repositorio get_by_user_and_business y BusinessMemberService.require_member: no miembro, miembro desactivado o negocio inexistente → mismo 404; negocio desactivado → 403. El servicio de miembros responde 409 si se le quita is_admin al propietario o se le desactiva. response_409 se dividió en response_409_inactive / _owner_admin / _inactive_owner; response_403 recibe el mensaje.
+    Dependencias de autorización (dependencies.py): MemberDep (get_current_member: CurrentUserDep + business_id de la URL + require_member), AdminDep (is_admin; el propietario pasa porque siempre es admin), OwnerDep (is_owner) y ProviderOrAdminDep (get_self_or_admin: el miembro del {member_id} de la URL o un admin); rol insuficiente → 403 "Not allowed". Solo sirven en rutas con {business_id} en la URL. Son dependencias, no middleware (motivo en DECISIONS.md).
+
+    Paso 5 (en curso) – Proteger cada endpoint según "Permisos por endpoint" de DECISIONS.md. Cómo se aplica:
+        Dependencia en el router (dependencies=[Depends(get_current_member)]) para el mínimo común; en el decorador (dependencies=[Depends(get_admin)]) cuando una ruta pide más y no necesita el miembro.
+        Si el servicio necesita al miembro: el endpoint recibe member: MemberDep (nunca BusinessMembers a secas: FastAPI lo leería del cuerpo de la petición y el cliente podría inventarlo) y el servicio recibe BusinessMembers.
+        Regla: si el dato que decide el permiso está en la URL, va en una dependencia; si está en el cuerpo o en la base de datos, en el servicio.
+    Hecho y probado: servicios (ver → miembros; POST/PATCH → admin), proveedores de un servicio (ver → miembros; POST/DELETE → admin), disponibilidad (ver → miembros; POST/PATCH → él mismo o admin), clientes (todo → miembros).
+    Citas (casi terminado): AppointmentService._check_access(member, provider_id) → 403 si no es admin ni la cita es suya; lo usan create y get (y get lo aplica a estado y notas); listar filtra por provider_id calculado en el servicio; changed_by = member.user_id; update_notes no escribe en el historial.
 
 Siguiente:
 
-    Paso 4 (parte 2) – Buscar miembro por (user_id, business_id) en el repositorio y dependencia require_member para las rutas /business/{business_id}/....
-    Paso 5 – Proteger cada endpoint según "Permisos por endpoint" de DECISIONS.md. Hasta entonces, las rutas siguen abiertas (cualquiera puede cambiar active de usuarios, etc.).
+    Citas: quitar el _check_access duplicado de update_status/update_notes.
+    Historial de citas: sin proteger (un no miembro con token lo ve). Decidir cómo reutilizar la regla de _check_access desde AppointmentStatusHistoryService sin copiarla.
+    Miembros, negocios y usuarios (antes de proteger miembros: POST /business debe crear al creador como propietario, si no nadie podría añadir el primer miembro).
+    Rutas de reserva para clientes (aparte de las de gestión), por diseñar.
     Pasos 6–8 – Refresh token, límite de intentos de login y auditoría.
+
+La base de datos se reinició a propósito el 2026-11-29 (docker compose down -v + alembic upgrade head). Datos de prueba: negocio "Claude Test 049e28" con usuarios claudetest-{admin,provA,provB,stranger}-049e28@example.com (contraseña ClaudeTest123), además de los del usuario.
 
 El detalle de cada paso está en la lista personal de pendientes (docs/TODO.md, fuera de Git).
 7. Pendiente para más adelante
@@ -115,7 +129,7 @@ El detalle de cada paso está en la lista personal de pendientes (docs/TODO.md, 
     Endpoint de huecos libres (GET .../slots?date=...) para el frontend.
     Verificación de email, notificaciones (email primero) y creación pública de negocios.
     Tests con pytest (empezar por la lógica pura).
-    Limpieza: limit por defecto de 5 en App/routers/business.py → 50, prefijo /business → /businesses (opcional).
+    Limpieza: prefijo /business → /businesses (opcional).
     Restricción de solapamiento de disponibilidades a nivel de base de datos (opcional, avanzado).
     Pagos (licencia + mantenimiento): tablas futuras, no afectan al esquema actual.
     Frontend (React + TypeScript + Vite): todavía no empezado.
@@ -149,6 +163,9 @@ En psql: \dt, \d tabla, \dT, \x, \q. Las consultas SQL terminan en ;.
     Argumentos del mismo tipo intercambiados (dos UUID): usar argumentos por nombre. Pyright no lo detecta.
     Validadores: toda rama termina en return o raise. model_validator devuelve self. En los Update, manejar None primero.
     Tipos: repositorio get -> X | None; servicio get -> X. Un | None que no debe estar genera código muerto en otros sitios.
+    Clase en vez de objeto también en las consultas: Appointment.provider_id (la columna) no es un valor; usarlo como valor de un filtro da columna == columna y no filtra nada. Pyright no lo detecta.
+    Condiciones negadas: escribir la regla en positivo y negarla entera (if not (a or b)) en vez de negar cada parte a mano (De Morgan).
+    En un endpoint, un modelo sin Depends (member: BusinessMembers) se lee del cuerpo de la petición: el actor debe ser siempre un ...Dep.
     No silenciar avisos (# type: ignore, # noqa) sin entender la causa. Excepciones legítimas: __tablename__ y Modelo.active == True dentro de .where(...).
     self.session.get/add dentro del repositorio, no self.get/self.add (recursión / doble commit).
     __table_args__ es una tupla (ojo con la coma); los nombres de foreign_key usan el __tablename__.

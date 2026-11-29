@@ -1,6 +1,6 @@
 Decisiones de diseño
 
-    Decisiones vigentes del proyecto y su motivo. Cuando una decisión cambia, se reescribe en su forma actual y se borra lo que deja de aplicar; el historial de cambios queda en Git. Última actualización: 2026-11-26.
+    Decisiones vigentes del proyecto y su motivo. Cuando una decisión cambia, se reescribe en su forma actual y se borra lo que deja de aplicar; el historial de cambios queda en Git. Última actualización: 2026-11-29.
 
 Base de datos
 
@@ -60,6 +60,8 @@ Negocios
         Un solo propietario por negocio: índice único parcial UNIQUE (business_id) WHERE is_owner.
         Un usuario es propietario de un solo negocio: índice único parcial UNIQUE (user_id) WHERE is_owner.
         El propietario siempre es admin: CHECK (NOT is_owner OR is_admin).
+        En el servicio, además, quitarle is_admin al propietario o desactivarlo → 409 con mensaje claro ("An owner must be an admin", "The owner cannot be deactivated"), en vez del 500 que daría el CHECK.
+        is_owner sale en BusinessMembersPublic (los admins necesitan saber quién es el dueño), pero no está en Create ni en Update: ningún endpoint lo concede.
     Un negocio con un solo profesional es un negocio con un único miembro que es propietario, admin y proveedor.
     Locaciones: un negocio puede tener muchas sedes (ejemplo: Crepes & Waffles, un solo negocio con muchas locaciones). Pendiente de diseñar.
     Prueba gratuita de 15 días para cada negocio nuevo, con recordatorios durante los últimos 5 días. Si no paga al terminar la prueba, el negocio pasa a active = false.
@@ -110,15 +112,26 @@ Autenticación y autorización
         Negocios: crear → usuario con email verificado que no sea ya propietario de otro (provisionalmente, solo la plataforma). Listar todos → plataforma. Ver uno → miembros. Editar datos → propietario y admins. Cambiar active → plataforma.
         Miembros: añadir, activar o desactivar proveedores → propietario y admins. Añadir, ascender (is_admin) o desactivar admins → propietario. Cambiar el propietario → plataforma. Listar y ver → propietario y admins.
         Servicios y proveedores de un servicio: crear, editar y asignar → propietario y admins. Ver → miembros.
+        Rutas de gestión y rutas de reserva separadas: las rutas actuales (/business/{business_id}/...) son el panel del negocio y exigen ser miembro; un token válido no basta, porque el registro es libre y cualquiera consigue uno en segundos. Lo que el cliente necesita para reservar (servicios activos con nombre, duración y precio) irá en rutas de reserva aparte, a las que se llega por el link del negocio, con sus propias reglas. Motivo: el panel y la vista del cliente muestran datos distintos (filtros como active, servicios inactivos) y mezclarlos en un mismo endpoint lo llena de condiciones según quién pregunta.
         Disponibilidad: propietario y admins gestionan la de cualquier proveedor; un proveedor gestiona solo la suya. Ver → miembros.
         Clientes: crear, ver y editar → miembros.
         Citas: crear → propietario y admins para cualquier proveedor; un proveedor solo para sí mismo (otro provider_id → 403). Listar → propietario y admins todas; un proveedor solo las suyas. Estado, notas e historial → propietario y admins; un proveedor solo los de sus citas.
+            Un proveedor que lista citas recibe sus citas filtradas, no un 403: ver su agenda es su trabajo normal.
+            Un proveedor que intenta cambiar el estado o las notas de la cita de otro proveedor del mismo negocio recibe 403, no 404: ya sabe que el negocio existe y que hay otros proveedores, así que un 404 no oculta nada.
+            Ver una cita (GET /appointments/{id}) sigue la misma regla: un proveedor solo ve las suyas; la de otro proveedor → 403. Motivo: coherencia con la lista, donde solo ve las suyas (si no, el detalle mostraría lo que la lista oculta: cliente, hora y notas).
 
     Códigos de error
         401: sin token, token inválido o caducado, o el usuario del token no existe o está inactivo. Mismo mensaje en todos los casos ("Could not validate credentials") y cabecera WWW-Authenticate: Bearer.
         404: el usuario no es miembro del negocio de la URL, el miembro está desactivado o el negocio no existe. Mismo código en todos los casos para no revelar qué negocios existen.
         403: es miembro del negocio, pero su rol no le permite la acción (ya sabe que el negocio existe, no se revela nada).
         Negocio desactivado: nadie trabaja en él. Quien no es miembro recibe 404 (como siempre); un miembro recibe 403 "Business is inactive".
+
+    Cómo se aplica (dependencias, no middleware)
+        Autenticación y autorización son dependencias de FastAPI, no middleware. Motivo: el middleware se ejecuta antes de elegir la ruta, así que no conoce business_id ni qué permiso pide cada endpoint (habría que mantener una tabla aparte de rutas y roles, fácil de desincronizar), afecta también a las rutas públicas y Scalar no sabe qué rutas piden token. El middleware queda para lo que vale igual en todas las peticiones (CORS, logs).
+        Capa 1, autenticación: CurrentUserDep (get_current_user).
+        Capa 2, autorización por negocio: dependencias que usan CurrentUserDep + business_id de la URL + require_member, y comprueban el rol (MemberDep, AdminDep, OwnerDep). Los roles son por negocio (business_members), nunca un rol global en users.
+        Se aplican en el router cuando todas sus rutas comparten nivel y en el endpoint cuando una ruta pide más.
+        Las reglas que dependen de los datos (un proveedor solo sus citas y su disponibilidad, un admin no toca a otros admins) van en el servicio, que recibe el miembro.
 
     Actor
         El usuario que hace la acción sale siempre del token, nunca del cuerpo de la petición (changed_by del historial, customers.user_id).
