@@ -13,7 +13,10 @@ UNIQUE_MESSAGES = {"users_email_unique": "A user with that email already exists"
 
 
 class UserService:
-    def __init__(self, repo: UserRepository):
+    def __init__(
+        self,
+        repo: UserRepository,
+    ):
         self.repo = repo
 
     def _raise_if_conflict(self, error: IntegrityError) -> NoReturn:

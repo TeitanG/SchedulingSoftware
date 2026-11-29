@@ -23,7 +23,7 @@ def create_business(data: BusinessCreate, service: BusinessServiceDep) -> Busine
 def list_businesses(
     service: BusinessServiceDep,
     active: bool | None = None,
-    limit: Annotated[int, Query(ge=1, le=100)] = 5,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[Business]:
     return service.list_all(active=active, limit=limit, offset=offset)

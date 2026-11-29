@@ -4,7 +4,7 @@ from App.db.models.auth import LoginRequest, TokenResponse
 from App.db.models.user import User, UserPublic
 from App.dependencies.dependencies import AuthServiceDep, CurrentUserDep
 
-router = APIRouter(prefix="/auth", tags=["auth"])
+router = APIRouter(prefix="/auth", tags=["Auth"])
 
 
 @router.post("/login", response_model=TokenResponse)
