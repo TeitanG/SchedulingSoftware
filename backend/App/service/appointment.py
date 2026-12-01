@@ -25,10 +25,10 @@ from App.repositories.provider_service import ProviderServiceRepository
 from App.repositories.service_repository import ServiceRepository
 from App.service.errors import (
     conflict_message,
-    response_403,
     response_404,
     response_409_inactive,
 )
+from App.service.permissions import check_appointment_access
 
 UNIQUE_MESSAGES = {
     "appointments_booking_code_unique": "Could not generate the booking code, try again",
@@ -83,13 +83,6 @@ class AppointmentService:
             status_code=status.HTTP_409_CONFLICT, detail={"Error": message}
         )
 
-    def _check_access(self, member: BusinessMembers, provider_id: uuid.UUID) -> None:
-
-        is_own_appointment = provider_id == member.id
-
-        if not (member.is_admin or is_own_appointment):
-            raise response_403("Not allowed")
-
     def create(
         self, business_id: uuid.UUID, data: AppointmentCreate, member: BusinessMembers
     ) -> Appointment:
@@ -101,7 +94,7 @@ class AppointmentService:
         if not business.active:
             raise response_409_inactive("Business")
 
-        self._check_access(member=member, provider_id=data.provider_id)
+        check_appointment_access(member=member, provider_id=data.provider_id)
 
         blocked_provider = self.members.lock_provider(data.provider_id)
 
@@ -218,7 +211,7 @@ class AppointmentService:
         if appointment is None:
             raise response_404("Appointment")
 
-        self._check_access(member=member, provider_id=appointment.provider_id)
+        check_appointment_access(member=member, provider_id=appointment.provider_id)
 
         return appointment
 
@@ -257,7 +250,6 @@ class AppointmentService:
         appointment = self.get(
             business_id=business_id, appointment_id=appointment_id, member=member
         )
-
 
         current = appointment.status
         new = data.status

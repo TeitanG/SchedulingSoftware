@@ -29,6 +29,9 @@ from .errors import (
     response_409_inactive_owner,
     response_409_owner_admin,
 )
+from .permissions import (
+    check_appointment_access,
+)
 from .service_provider import (
     ServiceProviderService,
 )
