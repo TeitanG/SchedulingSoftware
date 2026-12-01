@@ -1,3 +1,4 @@
+from App.db.models.common import utc_now
 from App.db.models.user import User
 from App.repositories.user import UserRepository
 from App.security import create_access_token, decode_access_token, verify_password
@@ -21,6 +22,9 @@ class AuthService:
 
         if not user.active:
             raise response_403("Account is inactive")
+
+        self.user_repo.update(user, {"last_login_at": utc_now()})
+
         return create_access_token(user.id)
 
     def get_current_user(self, token: str) -> User:

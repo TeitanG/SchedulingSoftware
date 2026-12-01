@@ -37,6 +37,9 @@ class User(UserBase, table=True):
         default=False, sa_column_kwargs={"server_default": text("false")}
     )
     active: bool = Field(default=True)
+    last_login_at: datetime | None = Field(
+        default=None, sa_type=DateTime(timezone=True)
+    )
 
 
 class UserCreate(UserBase):
@@ -76,3 +79,4 @@ class UserUpdate(SQLModel):
 
 class UserUpdateActive(SQLModel):
     active: bool
+

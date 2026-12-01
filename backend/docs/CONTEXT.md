@@ -117,11 +117,13 @@ Hecho:
     Miembros (hecho y probado, 2026-12-01): router con get_admin (las 4 rutas piden al menos admin); POST y PATCH reciben el actor (AdminDep) y el servicio decide: crear un admin → solo el propietario; PATCH de un no propietario → 403 si el destino es admin (incluidos él mismo y el propietario) o si los cambios traen is_admin. Las comprobaciones de negocio inexistente / inactivo se quitaron del servicio (ya las hace require_member). En update, las reglas del propietario (409) van antes que la regla genérica del rol (422): la más específica primero.
     Usuarios (hecho y probado, 2026-12-01): POST /users público (active ya no está en UserCreate ni en UserUpdate, solo en User y UserPublic); GET /users → plataforma; GET /users/{id} → get_self_or_platform_admin; PATCH /users/{id} (nombre, email) → get_self (la plataforma tampoco edita perfiles ajenos); PATCH /users/{id}/active → plataforma (UserUpdateActive + set_active). get_self y get_self_or_platform_admin comparan URL con token sin consultar la BD: dan 403 igual a ids existentes e inexistentes.
 
-Siguiente:
+Siguiente (orden acordado el 2026-12-01):
 
-    Verificación de email (con ella, la comprobación en POST /business).
-    Cuentas inactivas (ver DECISIONS.md): empezar por users.last_login_at.
-    Rutas de reserva para clientes (aparte de las de gestión), por diseñar.
+    1. (Hecho, 2026-12-01) users.last_login_at (primera pieza de "Cuentas inactivas" en DECISIONS.md): migración c26725356c67 (downgrade protegido) + AuthService.login la actualiza solo en un login correcto. Falta hacerlo también en el refresh cuando exista.
+    2. Reglas 409 al desactivar usuarios: nadie se desactiva a sí mismo, ni al último administrador de la plataforma, ni al propietario de un negocio activo.
+    3. Diseñar las rutas de reserva para clientes.
+    4. Notificaciones y verificación de email (con ella, la comprobación en POST /business).
+    Cambio de propietario (PATCH /business/{business_id}/owner): solo cuando exista el SOP.
     Pasos 6–8 – Refresh token, límite de intentos de login y auditoría.
 
 La base de datos se reinició a propósito el 2026-11-29 (docker compose down -v + alembic upgrade head). Datos de prueba: negocio "Claude Test 049e28" con usuarios claudetest-{admin,provA,provB,stranger}-049e28@example.com (contraseña ClaudeTest123), además de los del usuario.
