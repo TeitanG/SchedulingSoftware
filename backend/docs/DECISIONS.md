@@ -141,6 +141,16 @@ Autenticación y autorización
         Usuarios y clientes: solo mediante verificación por correo electrónico (enlace o código de un solo uso y con caducidad).
         Negocios: solo el administrador de la plataforma.
 
+    Cuentas inactivas (decidido 2026-12-01; se construye después de terminar la protección de los routers)
+        Un usuario que lleva 6 meses sin actividad pasa a active = false; si sigue inactivo 6 meses más (12 en total), se anonimiza.
+        Motivo: no el almacenamiento (una fila de users pesa menos de 1 KB; un millón de cuentas ≈ 1 GB, coste despreciable), sino la ley de datos personales (Ley 1581 de 2012 y Decreto 1377 de 2013: guardar los datos solo mientras sean necesarios para su finalidad; detalle por confirmar con un abogado) y la seguridad (una cuenta abandonada se puede robar sin que nadie lo note).
+        Anonimizar, no borrar: users está referenciada con RESTRICT desde business_members, customers.user_id y appointment_status_history.changed_by, y las citas y el historial son datos del negocio. La fila se queda (el id sigue existiendo) y se borran los datos personales: nombre → "Deleted user", email → deleted-<id>@invalid, password_hash → '!'.
+        Excluidos: los usuarios que son miembros activos de un negocio activo. Siguen el ciclo de vida del negocio (prueba gratuita, active = false si no paga), no el suyo propio. Así no se desactiva a un propietario (regla "el propietario no se puede desactivar") ni a un proveedor que trabaja aunque no inicie sesión.
+        Fuera de esta regla: los clientes sin cuenta (customers). Son datos que el negocio guarda de sus clientes; su retención se decide aparte.
+        Actividad = users.last_login_at (columna nueva), actualizada en el login y, cuando exista, en el refresh token (si no, una sesión que se renueva sin volver a escribir la contraseña parecería inactiva). Ese dato no se puede reconstruir hacia atrás: solo existe desde que se empieza a guardar.
+        Avisos por email antes de desactivar (p. ej. a 30 y 7 días) y reactivación por email (ver "Reactivación"). Requiere las notificaciones.
+        Cómo se ejecuta: un script aparte (scripts/), no un temporizador dentro de FastAPI (con varios procesos se ejecutaría una vez por proceso), lanzado por un programador externo (cron o el de la nube) cada día, no cada mes (con un proceso mensual "6 meses" serían entre 6 y 7). Debe poder ejecutarse dos veces sin daño. Cada desactivación y anonimización se registra en la auditoría. El mismo mecanismo servirá para la prueba gratuita de 15 días.
+
     Auditoría
         Obligatoria: se registran los intentos de login (fallidos y correctos), los bloqueos, los accesos de soporte y las acciones del administrador de la plataforma (quién, qué, cuándo y desde qué IP).
 

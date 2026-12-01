@@ -200,3 +200,23 @@ def get_platform_admin(user: CurrentUserDep) -> User:
 
 
 PlatformAdminDep = Annotated[User, Depends(get_platform_admin)]
+
+
+def get_self(user_id: uuid.UUID, current_user: CurrentUserDep) -> User:
+    if current_user.id != user_id:
+        raise response_403("Not allowed")
+    return current_user
+
+
+SelfDep = Annotated[User, Depends(get_self)]
+
+
+def get_self_or_platform_admin(
+    user_id: uuid.UUID, current_user: CurrentUserDep
+) -> User:
+    if current_user.id != user_id and not current_user.is_platform_admin:
+        raise response_403("Not allowed")
+    return current_user
+
+
+SelfOrPlatformAdminDep = Annotated[User, Depends(get_self_or_platform_admin)]

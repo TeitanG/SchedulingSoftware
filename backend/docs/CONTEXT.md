@@ -106,7 +106,7 @@ Hecho:
     Paso 4 (parte 2) – Repositorio get_by_user_and_business y BusinessMemberService.require_member: no miembro, miembro desactivado o negocio inexistente → mismo 404; negocio desactivado → 403. El servicio de miembros responde 409 si se le quita is_admin al propietario o se le desactiva. response_409 se dividió en response_409_inactive / _owner_admin / _inactive_owner; response_403 recibe el mensaje.
     Dependencias de autorización (dependencies.py): MemberDep (get_current_member: CurrentUserDep + business_id de la URL + require_member), AdminDep (is_admin; el propietario pasa porque siempre es admin), OwnerDep (is_owner) y ProviderOrAdminDep (get_self_or_admin: el miembro del {member_id} de la URL o un admin); rol insuficiente → 403 "Not allowed". Solo sirven en rutas con {business_id} en la URL. Son dependencias, no middleware (motivo en DECISIONS.md).
 
-    Paso 5 (en curso) – Proteger cada endpoint según "Permisos por endpoint" de DECISIONS.md. Cómo se aplica:
+    Paso 5 (rutas de gestión protegidas y probadas, 2026-12-01; queda diseñar las rutas de reserva) – Proteger cada endpoint según "Permisos por endpoint" de DECISIONS.md. Cómo se aplica:
         Dependencia en el router (dependencies=[Depends(get_current_member)]) para el mínimo común; en el decorador (dependencies=[Depends(get_admin)]) cuando una ruta pide más y no necesita el miembro.
         Si el servicio necesita al miembro: el endpoint recibe member: MemberDep (nunca BusinessMembers a secas: FastAPI lo leería del cuerpo de la petición y el cliente podría inventarlo) y el servicio recibe BusinessMembers.
         Regla: si el dato que decide el permiso está en la URL, va en una dependencia; si está en el cuerpo o en la base de datos, en el servicio.
@@ -115,10 +115,12 @@ Hecho:
     Historial de citas (hecho): router con get_current_member; el servicio usa check_appointment_access con el provider_id de la cita (404 primero, luego 403).
     Negocios (hecho): sin dependencia en el router (cada ruta pide algo distinto). POST /business → cualquier usuario autenticado; el creador queda como propietario (is_owner + is_admin) en la misma transacción (BusinessRepository.add_with_owner); ya es dueño de otro → 409. GET /business → plataforma (PlatformAdminDep); GET /business/{id} → miembros; PATCH /business/{id} → admin; PATCH /business/{id}/active → plataforma. active solo en Business y BusinessPublic. Pendiente: la comprobación del email verificado en POST /business (cuando exista la verificación).
     Miembros (hecho y probado, 2026-12-01): router con get_admin (las 4 rutas piden al menos admin); POST y PATCH reciben el actor (AdminDep) y el servicio decide: crear un admin → solo el propietario; PATCH de un no propietario → 403 si el destino es admin (incluidos él mismo y el propietario) o si los cambios traen is_admin. Las comprobaciones de negocio inexistente / inactivo se quitaron del servicio (ya las hace require_member). En update, las reglas del propietario (409) van antes que la regla genérica del rol (422): la más específica primero.
+    Usuarios (hecho y probado, 2026-12-01): POST /users público (active ya no está en UserCreate ni en UserUpdate, solo en User y UserPublic); GET /users → plataforma; GET /users/{id} → get_self_or_platform_admin; PATCH /users/{id} (nombre, email) → get_self (la plataforma tampoco edita perfiles ajenos); PATCH /users/{id}/active → plataforma (UserUpdateActive + set_active). get_self y get_self_or_platform_admin comparan URL con token sin consultar la BD: dan 403 igual a ids existentes e inexistentes.
 
 Siguiente:
 
-    Usuarios.
+    Verificación de email (con ella, la comprobación en POST /business).
+    Cuentas inactivas (ver DECISIONS.md): empezar por users.last_login_at.
     Rutas de reserva para clientes (aparte de las de gestión), por diseñar.
     Pasos 6–8 – Refresh token, límite de intentos de login y auditoría.
 

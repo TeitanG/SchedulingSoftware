@@ -59,3 +59,9 @@ class UserService:
             return self.repo.update(user, changes)
         except IntegrityError as error:
             self._raise_if_conflict(error)
+
+    def set_active(self, user_id: uuid.UUID, active: bool) -> User:
+        user = self.get(user_id)
+
+        self.repo.update(user, {"active": active})
+        return user

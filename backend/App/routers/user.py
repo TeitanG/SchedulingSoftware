@@ -1,10 +1,21 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Depends, Query, status
 
-from App.db.models.user import User, UserCreate, UserPublic, UserUpdate
-from App.dependencies.dependencies import UserServiceDep
+from App.db.models.user import (
+    User,
+    UserCreate,
+    UserPublic,
+    UserUpdate,
+    UserUpdateActive,
+)
+from App.dependencies.dependencies import (
+    UserServiceDep,
+    get_platform_admin,
+    get_self,
+    get_self_or_platform_admin,
+)
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
@@ -14,7 +25,9 @@ def create_user(service: UserServiceDep, data: UserCreate) -> User:
     return service.create(data)
 
 
-@router.get("/", response_model=list[UserPublic])
+@router.get(
+    "/", response_model=list[UserPublic], dependencies=[Depends(get_platform_admin)]
+)
 def list_users(
     service: UserServiceDep,
     active: bool | None = None,
@@ -24,7 +37,11 @@ def list_users(
     return service.list_all(active=active, limit=limit, offset=offset)
 
 
-@router.get("/{user_id}", response_model=UserPublic)
+@router.get(
+    "/{user_id}",
+    response_model=UserPublic,
+    dependencies=[Depends(get_self_or_platform_admin)],
+)
 def get_user(
     service: UserServiceDep,
     user_id: uuid.UUID,
@@ -32,10 +49,21 @@ def get_user(
     return service.get(user_id)
 
 
-@router.patch("/{user_id}", response_model=UserPublic)
+@router.patch("/{user_id}", response_model=UserPublic, dependencies=[Depends(get_self)])
 def update_user(
     service: UserServiceDep,
     user_id: uuid.UUID,
     data: UserUpdate,
 ) -> User:
     return service.update(user_id, data)
+
+
+@router.patch(
+    "/{user_id}/active",
+    response_model=UserPublic,
+    dependencies=[Depends(get_platform_admin)],
+)
+def update_user_active(
+    service: UserServiceDep, user_id: uuid.UUID, data: UserUpdateActive
+) -> User:
+    return service.set_active(user_id, active=data.active)

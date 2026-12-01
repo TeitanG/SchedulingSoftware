@@ -19,7 +19,6 @@ from .common import (
 class UserBase(SQLModel):
     name: str = Field(max_length=NAME_MAX)
     email: str = Field(max_length=EMAIL_MAX)
-    active: bool = Field(default=True)
 
 
 class User(UserBase, table=True):
@@ -37,6 +36,7 @@ class User(UserBase, table=True):
     is_platform_admin: bool = Field(
         default=False, sa_column_kwargs={"server_default": text("false")}
     )
+    active: bool = Field(default=True)
 
 
 class UserCreate(UserBase):
@@ -54,14 +54,14 @@ class UserCreate(UserBase):
 class UserPublic(UserBase):
     id: uuid.UUID
     created_at: datetime
+    active: bool
 
 
 class UserUpdate(SQLModel):
     name: str | None = Field(default=None, max_length=NAME_MAX)
     email: EmailStr | None = Field(default=None, max_length=EMAIL_MAX)
-    active: bool | None = Field(default=None)
 
-    @field_validator("name", "email", "active")
+    @field_validator("name", "email")
     @classmethod
     def reject_null(cls, value):
         if value is None:
@@ -72,3 +72,7 @@ class UserUpdate(SQLModel):
     @classmethod
     def check_name(cls, value):
         return clean_name(value)
+
+
+class UserUpdateActive(SQLModel):
+    active: bool
