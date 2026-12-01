@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Depends, Query, status
 
 from App.db.models.business_members import (
     BusinessMembers,
@@ -9,9 +9,13 @@ from App.db.models.business_members import (
     BusinessMembersPublic,
     BusinessMembersUpdate,
 )
-from App.dependencies.dependencies import BusinessMemberServiceDep
+from App.dependencies.dependencies import AdminDep, BusinessMemberServiceDep, get_admin
 
-router = APIRouter(prefix="/business/{business_id}/members", tags=["Business_members"])
+router = APIRouter(
+    prefix="/business/{business_id}/members",
+    tags=["Business_members"],
+    dependencies=[Depends(get_admin)],
+)
 
 
 @router.post(
@@ -21,8 +25,9 @@ def create_business_member(
     business_id: uuid.UUID,
     data: BusinessMembersCreate,
     service: BusinessMemberServiceDep,
+    member: AdminDep,
 ) -> BusinessMembers:
-    return service.create(business_id, data)
+    return service.create(business_id, data, member)
 
 
 @router.get("/", response_model=list[BusinessMembersPublic])
@@ -51,5 +56,6 @@ def patch_business_member(
     business_id: uuid.UUID,
     member_id: uuid.UUID,
     data: BusinessMembersUpdate,
+    member: AdminDep,
 ) -> BusinessMembers:
-    return service.update(business_id, member_id, data)
+    return service.update(business_id, member_id, data, member)

@@ -52,7 +52,9 @@ def get_business(business_id: uuid.UUID, service: BusinessServiceDep) -> Busines
     return service.get(business_id)
 
 
-@router.patch("/{business_id}", response_model=BusinessPublic, dependencies=[Depends(get_admin)])
+@router.patch(
+    "/{business_id}", response_model=BusinessPublic, dependencies=[Depends(get_admin)]
+)
 def update_business(
     business_id: uuid.UUID, data: BusinessUpdate, service: BusinessServiceDep
 ) -> Business:

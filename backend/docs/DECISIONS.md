@@ -1,6 +1,6 @@
 Decisiones de diseño
 
-    Decisiones vigentes del proyecto y su motivo. Cuando una decisión cambia, se reescribe en su forma actual y se borra lo que deja de aplicar; el historial de cambios queda en Git. Última actualización: 2026-11-30.
+    Decisiones vigentes del proyecto y su motivo. Cuando una decisión cambia, se reescribe en su forma actual y se borra lo que deja de aplicar; el historial de cambios queda en Git. Última actualización: 2026-12-01.
 
 Base de datos
 
@@ -101,7 +101,7 @@ Autenticación y autorización
 
     Roles
         Propietario: quien crea el negocio. Todo lo del admin, más crear, ascender (is_admin) y desactivar admins. Siempre es admin.
-        Admin: gestiona el negocio (proveedores, servicios, clientes, citas). No puede tocar a otros admins ni al propietario.
+        Admin: gestiona el negocio (proveedores, servicios, clientes, citas). No puede tocar a otros admins ni al propietario, ni editarse a sí mismo (403): un admin es un admin más; lo que necesite cambiar de sí mismo lo cambia el propietario. Motivo: ante la duda, menos permisos.
         Proveedor: su propia disponibilidad y sus propias citas.
         Administrador de la plataforma (users.is_platform_admin): desactivar y reactivar negocios, cambiar el propietario de un negocio y dar soporte con autorización del cliente.
         Cambiar el propietario es solo del administrador de la plataforma, siguiendo un SOP pendiente de escribir. Motivo: el propietario es la llave del negocio; si le roban la cuenta, el ladrón no puede quedarse el negocio transfiriéndolo a otra cuenta, y si el dueño real pierde el acceso, la plataforma lo recupera verificando su identidad fuera del sistema.
@@ -111,7 +111,7 @@ Autenticación y autorización
     Permisos por endpoint
         Usuarios: registrarse → público. Listar todos → plataforma. Ver uno → el propio usuario o la plataforma. Editar nombre y email → solo el propio usuario. Cambiar active → plataforma.
         Negocios: crear → usuario con email verificado que no sea ya propietario de otro (hasta que exista la verificación, cualquier usuario autenticado). Listar todos → plataforma. Ver uno → miembros. Editar datos → propietario y admins (PATCH /business/{business_id}). Cambiar active → plataforma, en una ruta propia (PATCH /business/{business_id}/active); active no está en BusinessCreate ni en BusinessUpdate. Motivo: cada ruta tiene una sola regla de permiso, decidida por una dependencia; el administrador de la plataforma no es miembro del negocio (get_admin le daría 404) y no entra en los datos del negocio por defecto.
-        Miembros: añadir, activar o desactivar proveedores → propietario y admins. Añadir, ascender (is_admin) o desactivar admins → propietario. Cambiar el propietario → plataforma. Listar y ver → propietario y admins.
+        Miembros: añadir, activar o desactivar proveedores → propietario y admins. Añadir, ascender (is_admin) o desactivar admins → propietario. Cambiar el propietario → plataforma. Listar y ver → propietario y admins. Regla en el servicio (el actor viene de AdminDep): un PATCH de alguien que no es propietario → 403 si el miembro destino es admin (incluido él mismo y el propietario) o si los cambios incluyen is_admin, sea cual sea su valor.
         Servicios y proveedores de un servicio: crear, editar y asignar → propietario y admins. Ver → miembros.
         Rutas de gestión y rutas de reserva separadas: las rutas actuales (/business/{business_id}/...) son el panel del negocio y exigen ser miembro; un token válido no basta, porque el registro es libre y cualquiera consigue uno en segundos. Lo que el cliente necesita para reservar (servicios activos con nombre, duración y precio) irá en rutas de reserva aparte, a las que se llega por el link del negocio, con sus propias reglas. Motivo: el panel y la vista del cliente muestran datos distintos (filtros como active, servicios inactivos) y mezclarlos en un mismo endpoint lo llena de condiciones según quién pregunta.
         Disponibilidad: propietario y admins gestionan la de cualquier proveedor; un proveedor gestiona solo la suya. Ver → miembros.

@@ -1,6 +1,6 @@
 Contexto del proyecto: SchedulingSoftware (backend)
 
-    Documento para retomar el trabajo en una conversación nueva o para que alguien nuevo entienda el proyecto. Última actualización: 2026-11-30. Las decisiones de diseño y su motivo están en docs/DECISIONS.md.
+    Documento para retomar el trabajo en una conversación nueva o para que alguien nuevo entienda el proyecto. Última actualización: 2026-12-01. Las decisiones de diseño y su motivo están en docs/DECISIONS.md.
 
 1. Qué es
 
@@ -114,10 +114,11 @@ Hecho:
     Citas (hecho): check_appointment_access(member, provider_id) en App/service/permissions.py → 403 si no es admin ni la cita es suya; AppointmentService la usa en create y get (update_status y update_notes pasan por get); listar filtra por provider_id calculado en el servicio; changed_by = member.user_id; update_notes no escribe en el historial.
     Historial de citas (hecho): router con get_current_member; el servicio usa check_appointment_access con el provider_id de la cita (404 primero, luego 403).
     Negocios (hecho): sin dependencia en el router (cada ruta pide algo distinto). POST /business → cualquier usuario autenticado; el creador queda como propietario (is_owner + is_admin) en la misma transacción (BusinessRepository.add_with_owner); ya es dueño de otro → 409. GET /business → plataforma (PlatformAdminDep); GET /business/{id} → miembros; PATCH /business/{id} → admin; PATCH /business/{id}/active → plataforma. active solo en Business y BusinessPublic. Pendiente: la comprobación del email verificado en POST /business (cuando exista la verificación).
+    Miembros (hecho y probado, 2026-12-01): router con get_admin (las 4 rutas piden al menos admin); POST y PATCH reciben el actor (AdminDep) y el servicio decide: crear un admin → solo el propietario; PATCH de un no propietario → 403 si el destino es admin (incluidos él mismo y el propietario) o si los cambios traen is_admin. Las comprobaciones de negocio inexistente / inactivo se quitaron del servicio (ya las hace require_member). En update, las reglas del propietario (409) van antes que la regla genérica del rol (422): la más específica primero.
 
 Siguiente:
 
-    Miembros y usuarios.
+    Usuarios.
     Rutas de reserva para clientes (aparte de las de gestión), por diseñar.
     Pasos 6–8 – Refresh token, límite de intentos de login y auditoría.
 
@@ -127,7 +128,8 @@ El detalle de cada paso está en la lista personal de pendientes (docs/TODO.md, 
 7. Pendiente para más adelante
 
     Endpoint de huecos libres (GET .../slots?date=...) para el frontend.
-    Verificación de email, notificaciones (email primero) y creación pública de negocios.
+    Verificación de email (con ella, la comprobación del email verificado en POST /business; la creación pública ya está hecha) y notificaciones (email primero).
+    Migración que quita businesses_name_unique (comprobado el 2026-12-01: todavía no se ha hecho; sigue en el modelo, en la migración inicial y en UNIQUE_MESSAGES).
     Tests con pytest (empezar por la lógica pura).
     Limpieza: prefijo /business → /businesses (opcional).
     Restricción de solapamiento de disponibilidades a nivel de base de datos (opcional, avanzado).
@@ -165,6 +167,7 @@ En psql: \dt, \d tabla, \dT, \x, \q. Las consultas SQL terminan en ;.
     Tipos: repositorio get -> X | None; servicio get -> X. Un | None que no debe estar genera código muerto en otros sitios.
     Clase en vez de objeto también en las consultas: Appointment.provider_id (la columna) no es un valor; usarlo como valor de un filtro da columna == columna y no filtra nada. Pyright no lo detecta.
     Condiciones negadas: escribir la regla en positivo y negarla entera (if not (a or b)) en vez de negar cada parte a mano (De Morgan).
+    Permisos en un update: decidir con el valor guardado (business_member.is_admin) y con qué campos se envían ("is_admin" in changes), nunca con la variable que mezcla guardado + cambios (changes.get(campo, guardado)): esa sirve para validar cómo queda el registro, no para decidir quién puede cambiarlo.
     En un endpoint, un modelo sin Depends (member: BusinessMembers) se lee del cuerpo de la petición: el actor debe ser siempre un ...Dep.
     No silenciar avisos (# type: ignore, # noqa) sin entender la causa. Excepciones legítimas: __tablename__ y Modelo.active == True dentro de .where(...).
     self.session.get/add dentro del repositorio, no self.get/self.add (recursión / doble commit).

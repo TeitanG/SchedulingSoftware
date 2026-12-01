@@ -48,14 +48,14 @@ class BusinessMemberService:
         )
 
     def create(
-        self, business_id: uuid.UUID, data: BusinessMembersCreate
+        self,
+        business_id: uuid.UUID,
+        data: BusinessMembersCreate,
+        actor: BusinessMembers,
     ) -> BusinessMembers:
-        business = self.business_repo.get(business_id)
-        if business is None:
-            raise response_404("Business")
 
-        if not business.active:
-            raise response_409_inactive("Business")
+        if data.is_admin and not actor.is_owner:
+            raise response_403("Not allowed")
 
         user = self.user_repo.get(data.user_id)
         if user is None:
@@ -79,11 +79,22 @@ class BusinessMemberService:
         return business_member
 
     def update(
-        self, business_id: uuid.UUID, member_id: uuid.UUID, data: BusinessMembersUpdate
+        self,
+        business_id: uuid.UUID,
+        member_id: uuid.UUID,
+        data: BusinessMembersUpdate,
+        actor: BusinessMembers,
     ) -> BusinessMembers:
+
         business_member = self.get(business_id, member_id)
 
         changes = data.model_dump(exclude_unset=True)
+
+        touches_admin = business_member.is_admin or "is_admin" in changes
+
+        if not (actor.is_owner or not touches_admin):
+            raise response_403("Not allowed")
+
         is_admin = changes.get("is_admin", business_member.is_admin)
         is_provider = changes.get("is_provider", business_member.is_provider)
         is_owner = business_member.is_owner
@@ -91,14 +102,14 @@ class BusinessMemberService:
         if is_owner and changes.get("active") is False:
             raise response_409_inactive_owner()
 
+        if is_owner and not is_admin:
+            raise response_409_owner_admin()
+
         if not (is_admin or is_provider):
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={"Error": "A member must be an admin, provider or both"},
             )
-
-        if is_owner and not is_admin:
-            raise response_409_owner_admin()
 
         try:
             return self.repo.update(business_member, changes)
@@ -113,8 +124,7 @@ class BusinessMemberService:
         limit: int = 50,
         offset: int = 0,
     ) -> list[BusinessMembers]:
-        if self.business_repo.get(business_id) is None:
-            raise response_404("Business")
+
         return self.repo.list_by_business(
             business_id, active=active, limit=limit, offset=offset
         )
