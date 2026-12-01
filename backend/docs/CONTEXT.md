@@ -1,6 +1,6 @@
 Contexto del proyecto: SchedulingSoftware (backend)
 
-    Documento para retomar el trabajo en una conversación nueva o para que alguien nuevo entienda el proyecto. Última actualización: 2026-11-29. Las decisiones de diseño y su motivo están en docs/DECISIONS.md.
+    Documento para retomar el trabajo en una conversación nueva o para que alguien nuevo entienda el proyecto. Última actualización: 2026-11-30. Las decisiones de diseño y su motivo están en docs/DECISIONS.md.
 
 1. Qué es
 
@@ -42,7 +42,7 @@ backend/
     │   └── models/                   ← un archivo por entidad + common.py + auth.py (LoginRequest, TokenResponse)
     ├── repositories/                 ← un archivo por entidad: clase abstracta (ABC) + implementación SQL<X>Repository
     ├── service/                      ← lógica de negocio, un archivo por entidad + auth.py + errors.py
-    ├── dependencies/dependencies.py  ← SessionDep, los <X>ServiceDep, CurrentUserDep y MemberDep / AdminDep / OwnerDep
+    ├── dependencies/dependencies.py  ← SessionDep, los <X>ServiceDep, CurrentUserDep, PlatformAdminDep y MemberDep / AdminDep / OwnerDep / ProviderOrAdminDep
     └── routers/                      ← un router por entidad + auth.py; __init__.py decide cuáles se incluyen
 
 Ya no quedan archivos de Mongo.
@@ -111,13 +111,13 @@ Hecho:
         Si el servicio necesita al miembro: el endpoint recibe member: MemberDep (nunca BusinessMembers a secas: FastAPI lo leería del cuerpo de la petición y el cliente podría inventarlo) y el servicio recibe BusinessMembers.
         Regla: si el dato que decide el permiso está en la URL, va en una dependencia; si está en el cuerpo o en la base de datos, en el servicio.
     Hecho y probado: servicios (ver → miembros; POST/PATCH → admin), proveedores de un servicio (ver → miembros; POST/DELETE → admin), disponibilidad (ver → miembros; POST/PATCH → él mismo o admin), clientes (todo → miembros).
-    Citas (casi terminado): AppointmentService._check_access(member, provider_id) → 403 si no es admin ni la cita es suya; lo usan create y get (y get lo aplica a estado y notas); listar filtra por provider_id calculado en el servicio; changed_by = member.user_id; update_notes no escribe en el historial.
+    Citas (hecho): check_appointment_access(member, provider_id) en App/service/permissions.py → 403 si no es admin ni la cita es suya; AppointmentService la usa en create y get (update_status y update_notes pasan por get); listar filtra por provider_id calculado en el servicio; changed_by = member.user_id; update_notes no escribe en el historial.
+    Historial de citas (hecho): router con get_current_member; el servicio usa check_appointment_access con el provider_id de la cita (404 primero, luego 403).
+    Negocios (hecho): sin dependencia en el router (cada ruta pide algo distinto). POST /business → cualquier usuario autenticado; el creador queda como propietario (is_owner + is_admin) en la misma transacción (BusinessRepository.add_with_owner); ya es dueño de otro → 409. GET /business → plataforma (PlatformAdminDep); GET /business/{id} → miembros; PATCH /business/{id} → admin; PATCH /business/{id}/active → plataforma. active solo en Business y BusinessPublic. Pendiente: la comprobación del email verificado en POST /business (cuando exista la verificación).
 
 Siguiente:
 
-    Citas: quitar el _check_access duplicado de update_status/update_notes.
-    Historial de citas: sin proteger (un no miembro con token lo ve). Decidir cómo reutilizar la regla de _check_access desde AppointmentStatusHistoryService sin copiarla.
-    Miembros, negocios y usuarios (antes de proteger miembros: POST /business debe crear al creador como propietario, si no nadie podría añadir el primer miembro).
+    Miembros y usuarios.
     Rutas de reserva para clientes (aparte de las de gestión), por diseñar.
     Pasos 6–8 – Refresh token, límite de intentos de login y auditoría.
 

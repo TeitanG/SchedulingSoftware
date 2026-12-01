@@ -1,6 +1,6 @@
 Decisiones de diseño
 
-    Decisiones vigentes del proyecto y su motivo. Cuando una decisión cambia, se reescribe en su forma actual y se borra lo que deja de aplicar; el historial de cambios queda en Git. Última actualización: 2026-11-29.
+    Decisiones vigentes del proyecto y su motivo. Cuando una decisión cambia, se reescribe en su forma actual y se borra lo que deja de aplicar; el historial de cambios queda en Git. Última actualización: 2026-11-30.
 
 Base de datos
 
@@ -51,10 +51,11 @@ Modelo de dominio
         Capacidad: una cita nueva cabe si las citas pending/confirmed del mismo proveedor que se solapan son menos que services.capacity (overlapping >= capacity → 409).
         booking_code: 6 caracteres en formato XXX-XXX con alfabeto sin caracteres confusos (sin I, L, O, 0, 1), generado con secrets. Si choca con appointments_booking_code_unique se responde 409 pidiendo reintentar (31^6 ≈ 887 millones de combinaciones).
         Historial de estados en tabla aparte (appointment_status_history), solo de inserción (sin updated_at). changed_by es opcional: NULL = cambio sin usuario autenticado (reserva pública o sistema). Con usuario, sale siempre del token, nunca de un id del cuerpo ni del id de un cliente (apunta a users, no a customers).
+        completed y canceled son estados finales: una cita cancelada no se reactiva (no existe canceled → pending). Para recuperarla se crea una cita nueva. Motivo: mientras estuvo cancelada, otra cita pudo ocupar el hueco; reactivarla obligaría a repetir en update_status todas las comprobaciones de create (bloqueo FOR UPDATE, capacidad, disponibilidad, proveedor y servicio activos). Además, si el cliente la canceló, el negocio no debe volver a ponérsela sin que la pida. Si hace falta, más adelante: acción "volver a reservar" que cree una cita nueva con los datos de la cancelada (opcionalmente con rebooked_from_id).
 
 Negocios
 
-    Creación pública: cualquier usuario con el email verificado puede crear un negocio y queda como su propietario. Motivo: que el negocio empiece a usar el software sin reuniones ni chats; cada paso manual antes de empezar es un cliente que se pierde. Hasta que exista la verificación de email, solo la plataforma crea negocios.
+    Creación pública: cualquier usuario con el email verificado puede crear un negocio y queda como su propietario. Motivo: que el negocio empiece a usar el software sin reuniones ni chats; cada paso manual antes de empezar es un cliente que se pierde. No hay versión provisional "solo la plataforma": POST /business se construye ya en su forma final (el creador queda como propietario, en la misma transacción) y la comprobación del email verificado se añade cuando exista la verificación. Motivo: no escribir código que se va a tirar. La app no se publica con usuarios reales hasta tener la verificación.
     Un usuario puede ser propietario de un solo negocio, pero puede ser miembro (por ejemplo, proveedor) de otros: un estilista puede trabajar en dos peluquerías con la misma cuenta.
     Propietario: business_members.is_owner. Reglas en Postgres, no solo en el código:
         Un solo propietario por negocio: índice único parcial UNIQUE (business_id) WHERE is_owner.
@@ -109,7 +110,7 @@ Autenticación y autorización
 
     Permisos por endpoint
         Usuarios: registrarse → público. Listar todos → plataforma. Ver uno → el propio usuario o la plataforma. Editar nombre y email → solo el propio usuario. Cambiar active → plataforma.
-        Negocios: crear → usuario con email verificado que no sea ya propietario de otro (provisionalmente, solo la plataforma). Listar todos → plataforma. Ver uno → miembros. Editar datos → propietario y admins. Cambiar active → plataforma.
+        Negocios: crear → usuario con email verificado que no sea ya propietario de otro (hasta que exista la verificación, cualquier usuario autenticado). Listar todos → plataforma. Ver uno → miembros. Editar datos → propietario y admins (PATCH /business/{business_id}). Cambiar active → plataforma, en una ruta propia (PATCH /business/{business_id}/active); active no está en BusinessCreate ni en BusinessUpdate. Motivo: cada ruta tiene una sola regla de permiso, decidida por una dependencia; el administrador de la plataforma no es miembro del negocio (get_admin le daría 404) y no entra en los datos del negocio por defecto.
         Miembros: añadir, activar o desactivar proveedores → propietario y admins. Añadir, ascender (is_admin) o desactivar admins → propietario. Cambiar el propietario → plataforma. Listar y ver → propietario y admins.
         Servicios y proveedores de un servicio: crear, editar y asignar → propietario y admins. Ver → miembros.
         Rutas de gestión y rutas de reserva separadas: las rutas actuales (/business/{business_id}/...) son el panel del negocio y exigen ser miembro; un token válido no basta, porque el registro es libre y cualquiera consigue uno en segundos. Lo que el cliente necesita para reservar (servicios activos con nombre, duración y precio) irá en rutas de reserva aparte, a las que se llega por el link del negocio, con sus propias reglas. Motivo: el panel y la vista del cliente muestran datos distintos (filtros como active, servicios inactivos) y mezclarlos en un mismo endpoint lo llena de condiciones según quién pregunta.
@@ -149,6 +150,7 @@ Autenticación y autorización
 API
 
     Capas: router (HTTP) → servicio (reglas de negocio, decide códigos HTTP) → repositorio (solo base de datos).
+    Las reglas de permisos que comparten varios servicios viven en App/service/permissions.py (ej. check_appointment_access, usada por citas e historial), no en errors.py: errors.py solo construye respuestas de error y no decide nada.
     Rutas anidadas para recursos que pertenecen a otro (/business/{business_id}/members/...). El servicio siempre comprueba que el recurso pertenece al padre de la URL (404 si no).
     Solo PATCH para actualizar (sin PUT). model_dump(exclude_unset=True): solo se cambian los campos enviados; null explícito solo en campos opcionales (los obligatorios lo rechazan con reject_null).
     Códigos de error (además de los de autenticación):
