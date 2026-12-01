@@ -5,12 +5,14 @@ from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 
 from App.db.models import Business, BusinessCreate, BusinessUpdate
+from App.db.models.business_members import BusinessMembers
 from App.repositories.business import BusinessRepository
 from App.service.errors import conflict_message, response_404
 
 UNIQUE_MESSAGES = {
     "businesses_name_unique": "A business with that name already exists",
     "businesses_email_unique": "A business with that email already exists",
+    "business_members_one_business_per_owner": "User is already owner of another business",
 }
 
 
@@ -26,10 +28,18 @@ class BusinessService:
             status_code=status.HTTP_409_CONFLICT, detail={"Error": message}
         )
 
-    def create(self, data: BusinessCreate) -> Business:
+    def create(self, data: BusinessCreate, *, owner_user_id: uuid.UUID) -> Business:
         business = Business.model_validate(data)
+
+        owner = BusinessMembers(
+            business_id=business.id,
+            user_id=owner_user_id,
+            is_owner=True,
+            is_admin=True,
+            is_provider=False,
+        )
         try:
-            return self.repo.add(business)
+            return self.repo.add_with_owner(business, owner)
         except IntegrityError as error:
             self._raise_if_conflict(error)
 
@@ -53,3 +63,9 @@ class BusinessService:
             return self.repo.update(business, changes)
         except IntegrityError as error:
             self._raise_if_conflict(error)
+
+    def set_active(self, business_id: uuid.UUID, active: bool) -> Business:
+        business = self.get(business_id)
+
+        self.repo.update(business, {"active": active})
+        return business

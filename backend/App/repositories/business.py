@@ -5,6 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
 from App.db.models.business import Business
+from App.db.models.business_members import BusinessMembers
 
 
 class BusinessRepository(ABC):
@@ -19,11 +20,11 @@ class BusinessRepository(ABC):
         pass
 
     @abstractmethod
-    def add(self, business: Business) -> Business:
+    def update(self, business: Business, changes: dict) -> Business:
         pass
 
     @abstractmethod
-    def update(self, business: Business, changes: dict) -> Business:
+    def add_with_owner(self, business: Business, owner: BusinessMembers) -> Business:
         pass
 
 
@@ -47,7 +48,8 @@ class SQLBusinessRepository(BusinessRepository):
             statement = statement.where(Business.active == active)
         return list(self.session.exec(statement).all())
 
-    def add(self, business: Business) -> Business:
+    def update(self, business: Business, changes: dict) -> Business:
+        business.sqlmodel_update(changes)
         self.session.add(business)
         try:
             self.session.commit()
@@ -57,9 +59,10 @@ class SQLBusinessRepository(BusinessRepository):
         self.session.refresh(business)
         return business
 
-    def update(self, business: Business, changes: dict) -> Business:
-        business.sqlmodel_update(changes)
+    def add_with_owner(self, business: Business, owner: BusinessMembers) -> Business:
         self.session.add(business)
+        self.session.add(owner)
+
         try:
             self.session.commit()
         except IntegrityError:

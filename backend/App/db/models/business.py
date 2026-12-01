@@ -40,7 +40,6 @@ class BusinessBase(SQLModel):
     phone_number: str = Field(max_length=PHONE_MAX)
     timezone: str = Field(default="America/Bogota", max_length=TIMEZONE_MAX)
     currency: Currency = Field(default=Currency.COP)
-    active: bool = Field(default=True)
 
 
 class Business(BusinessBase, table=True):
@@ -56,6 +55,7 @@ class Business(BusinessBase, table=True):
     created_at: datetime = Field(
         default_factory=utc_now, sa_type=DateTime(timezone=True)
     )
+    active: bool = Field(default=True)
 
 
 class BusinessCreate(BusinessBase):
@@ -85,6 +85,7 @@ class BusinessCreate(BusinessBase):
 class BusinessPublic(BusinessBase):
     id: uuid.UUID
     created_at: datetime
+    active: bool
 
 
 class BusinessUpdate(SQLModel):
@@ -94,7 +95,6 @@ class BusinessUpdate(SQLModel):
     email: EmailStr | None = Field(default=None, max_length=EMAIL_MAX)
     phone_number: str | None = Field(default=None, max_length=PHONE_MAX)
     timezone: str | None = Field(default=None, max_length=TIMEZONE_MAX)
-    active: bool | None = Field(default=None)
 
     @field_validator("timezone")
     @classmethod
@@ -103,9 +103,7 @@ class BusinessUpdate(SQLModel):
             return None
         return validate_timezone(value)
 
-    @field_validator(
-        "name", "business_type", "email", "phone_number", "timezone", "active"
-    )
+    @field_validator("name", "business_type", "email", "phone_number", "timezone")
     @classmethod
     def reject_null(cls, value):
         if value is None:
@@ -126,3 +124,7 @@ class BusinessUpdate(SQLModel):
     @classmethod
     def check_name(cls, value: str) -> str:
         return clean_name(value)
+
+
+class BusinessUpdateActive(SQLModel):
+    active: bool

@@ -24,6 +24,7 @@ from .business import (
     BusinessCreate,
     BusinessType,
     BusinessUpdate,
+    BusinessUpdateActive,
 )
 from .business_members import (
     BusinessMembers,

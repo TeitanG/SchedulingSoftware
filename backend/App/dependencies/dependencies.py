@@ -191,3 +191,12 @@ def get_self_or_admin(member: MemberDep, member_id: uuid.UUID) -> BusinessMember
 
 
 ProviderOrAdminDep = Annotated[BusinessMembers, Depends(get_self_or_admin)]
+
+
+def get_platform_admin(user: CurrentUserDep) -> User:
+    if not user.is_platform_admin:
+        raise response_403("Not allowed")
+    return user
+
+
+PlatformAdminDep = Annotated[User, Depends(get_platform_admin)]
