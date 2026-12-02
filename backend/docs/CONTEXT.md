@@ -133,7 +133,6 @@ El detalle de cada paso está en la lista personal de pendientes (docs/TODO.md, 
 
     Endpoint de huecos libres (GET .../slots?date=...) para el frontend.
     Verificación de email (con ella, la comprobación del email verificado en POST /business; la creación pública ya está hecha) y notificaciones (email primero).
-    Migración que quita businesses_name_unique (comprobado el 2026-12-01: todavía no se ha hecho; sigue en el modelo, en la migración inicial y en UNIQUE_MESSAGES).
     Tests con pytest (empezar por la lógica pura).
     Limpieza: prefijo /business → /businesses (opcional).
     Restricción de solapamiento de disponibilidades a nivel de base de datos (opcional, avanzado).

@@ -45,7 +45,6 @@ class BusinessBase(SQLModel):
 class Business(BusinessBase, table=True):
     __tablename__ = "businesses"  # type: ignore
     __table_args__ = (
-        Index("businesses_name_unique", text("lower(name)"), unique=True),
         Index("businesses_email_unique", text("lower(email)"), unique=True),
         CheckConstraint("length(trim(name)) > 0", name="businesses_name_not_blank"),
     )
