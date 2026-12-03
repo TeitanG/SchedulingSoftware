@@ -5,19 +5,23 @@ from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 
 from App.db.models import User, UserCreate, UserUpdate
+from App.repositories.business_member import BusinessMemberRepository
 from App.repositories.user import UserRepository
 from App.security import hash_password
-from App.service.errors import conflict_message, response_404
+from App.service.errors import (
+    conflict_message,
+    response_404,
+    response_409_active_business_owner,
+    response_409_self_deactivation,
+)
 
 UNIQUE_MESSAGES = {"users_email_unique": "A user with that email already exists"}
 
 
 class UserService:
-    def __init__(
-        self,
-        repo: UserRepository,
-    ):
+    def __init__(self, repo: UserRepository, member_repo: BusinessMemberRepository):
         self.repo = repo
+        self.member_repo = member_repo
 
     def _raise_if_conflict(self, error: IntegrityError) -> NoReturn:
         message = conflict_message(error, UNIQUE_MESSAGES)
@@ -60,8 +64,15 @@ class UserService:
         except IntegrityError as error:
             self._raise_if_conflict(error)
 
-    def set_active(self, user_id: uuid.UUID, active: bool) -> User:
+    def set_active(self, user_id: uuid.UUID, active: bool, actor: User) -> User:
         user = self.get(user_id)
+
+        if not active:
+            if actor.id == user_id:
+                raise response_409_self_deactivation()
+
+            if self.member_repo.is_owner_of_active_business(user_id):
+                raise response_409_active_business_owner()
 
         self.repo.update(user, {"active": active})
         return user

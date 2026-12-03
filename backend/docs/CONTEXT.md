@@ -1,6 +1,6 @@
 Contexto del proyecto: SchedulingSoftware (backend)
 
-    Documento para retomar el trabajo en una conversación nueva o para que alguien nuevo entienda el proyecto. Última actualización: 2026-12-01. Las decisiones de diseño y su motivo están en docs/DECISIONS.md.
+    Documento para retomar el trabajo en una conversación nueva o para que alguien nuevo entienda el proyecto. Última actualización: 2026-12-02. Las decisiones de diseño y su motivo están en docs/DECISIONS.md.
 
 1. Qué es
 
@@ -41,8 +41,8 @@ backend/
     │   ├── engine.py                 ← engine + get_session()
     │   └── models/                   ← un archivo por entidad + common.py + auth.py (LoginRequest, TokenResponse)
     ├── repositories/                 ← un archivo por entidad: clase abstracta (ABC) + implementación SQL<X>Repository
-    ├── service/                      ← lógica de negocio, un archivo por entidad + auth.py + errors.py
-    ├── dependencies/dependencies.py  ← SessionDep, los <X>ServiceDep, CurrentUserDep, PlatformAdminDep y MemberDep / AdminDep / OwnerDep / ProviderOrAdminDep
+    ├── service/                      ← lógica de negocio, un archivo por entidad + auth.py + errors.py + permissions.py
+    ├── dependencies/dependencies.py  ← SessionDep, los <X>ServiceDep, CurrentUserDep, PlatformAdminDep, SelfDep / SelfOrPlatformAdminDep y MemberDep / AdminDep / OwnerDep / ProviderOrAdminDep
     └── routers/                      ← un router por entidad + auth.py; __init__.py decide cuáles se incluyen
 
 Ya no quedan archivos de Mongo.
@@ -89,7 +89,7 @@ provider_services	/business/{business_id}/services/{service_id}/providers	✅ (c
 availabilities	/business/{business_id}/members/{member_id}/availabilities	✅
 customers	/business/{business_id}/customers	✅ (user_id opcional, nunca del JSON; consentimiento obligatorio)
 appointments	/business/{business_id}/appointments	✅ (cita + primera fila de historial en una sola transacción, FOR UPDATE del proveedor)
-appointment_status_history	/business/{business_id}/appointments/{appointment_id}/history	✅ (solo inserción; changed_by opcional)
+appointments_status_history	/business/{business_id}/appointments/{appointment_id}/history	✅ (solo inserción; changed_by opcional)
 auth	/auth/login, /auth/me	⏳ En curso (ver sección 6)
 
 Las reglas de las citas (ends_at calculado por el servidor, zona horaria, capacidad, transiciones de estado, booking_code) están en DECISIONS.md → "Citas".
@@ -120,8 +120,10 @@ Hecho:
 Siguiente (orden acordado el 2026-12-01):
 
     1. (Hecho, 2026-12-01) users.last_login_at (primera pieza de "Cuentas inactivas" en DECISIONS.md): migración c26725356c67 (downgrade protegido) + AuthService.login la actualiza solo en un login correcto. Falta hacerlo también en el refresh cuando exista.
-    2. Reglas 409 al desactivar usuarios: nadie se desactiva a sí mismo, ni al último administrador de la plataforma, ni al propietario de un negocio activo.
-    3. Diseñar las rutas de reserva para clientes.
+    2. (Hecho, 2026-12-01) Reglas 409 al desactivar usuarios: nadie se desactiva a sí mismo, ni al último administrador de la plataforma, ni al propietario de un negocio activo.
+    3. Rutas de reserva (diseño decidido el 2026-12-01; ver "Rutas de reserva" en DECISIONS.md y el plan detallado en TODO.md). Resumen: link /book/{slug} (slug único, solo lo cambia el propietario, sin redirección); mirar es público; reservar con cuenta o sin cuenta (nombre, apellido, email verificado por código al abrir el link; V1 solo email); el sistema propone el profesional más cercano disponible (desempate: menos citas ese día) y el cliente lo confirma; datos de clientes se guardan y solo se anonimizan a petición. Orden: slug → rutas públicas de lectura → huecos libres → POST con cuenta → reserva sin cuenta (tras el paso 4) → customers.last_name.
+       Dónde se quedó (2026-12-02): el usuario escribió el modelo del slug en App/db/models/business.py (campo en BusinessBase, BusinessUpdateSlug, constantes en common.py). Primera revisión hecha: faltan el pattern y el CHECK, el validador de normalización (mode="before"), las reglas en BusinessUpdateSlug y el índice businesses_slug_unique sin lower() (detalle en TODO.md). Después: alembic check y la migración en tres pasos.
+       Pendiente de commit al cerrar el 2026-12-01: reglas 409 de set_active (router, servicio, repositorio, errores, dependencias), arreglos de la migración e125a09dbcbd y de UNIQUE_MESSAGES, formato de user.py y los docs. El último commit es c9d25b6.
     4. Notificaciones y verificación de email (con ella, la comprobación en POST /business).
     Cambio de propietario (PATCH /business/{business_id}/owner): solo cuando exista el SOP.
     Pasos 6–8 – Refresh token, límite de intentos de login y auditoría.
@@ -131,7 +133,7 @@ La base de datos se reinició a propósito el 2026-11-29 (docker compose down -v
 El detalle de cada paso está en la lista personal de pendientes (docs/TODO.md, fuera de Git).
 7. Pendiente para más adelante
 
-    Endpoint de huecos libres (GET .../slots?date=...) para el frontend.
+    Endpoint de huecos libres: ahora es parte de las rutas de reserva (GET /book/{slug}/slots, ver sección 6).
     Verificación de email (con ella, la comprobación del email verificado en POST /business; la creación pública ya está hecha) y notificaciones (email primero).
     Tests con pytest (empezar por la lógica pura).
     Limpieza: prefijo /business → /businesses (opcional).

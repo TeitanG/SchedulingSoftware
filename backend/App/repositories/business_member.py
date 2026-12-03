@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
+from App.db.models.business import Business
 from App.db.models.business_members import BusinessMembers
 
 
@@ -41,6 +42,10 @@ class BusinessMemberRepository(ABC):
     def get_by_user_and_business(
         self, *, business_id: uuid.UUID, user_id: uuid.UUID
     ) -> BusinessMembers | None:
+        pass
+
+    @abstractmethod
+    def is_owner_of_active_business(self, user_id: uuid.UUID) -> bool:
         pass
 
 
@@ -110,3 +115,16 @@ class SQLBusinessMembersRepository(BusinessMemberRepository):
         )
 
         return self.session.exec(statement).one_or_none()
+
+    def is_owner_of_active_business(self, user_id: uuid.UUID) -> bool:
+        statement = (
+            select(BusinessMembers)
+            .join(Business, col(Business.id) == BusinessMembers.business_id)
+            .where(
+                BusinessMembers.user_id == user_id,
+                BusinessMembers.is_owner,
+                Business.active,
+            )
+        )
+
+        return self.session.exec(statement).first() is not None

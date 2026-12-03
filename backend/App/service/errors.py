@@ -62,3 +62,17 @@ def response_409_inactive_owner():
         status_code=status.HTTP_409_CONFLICT,
         detail={"Error": "The owner cannot be deactivated"},
     )
+
+
+def response_409_self_deactivation():
+    return HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail={"Error": "You cannot deactivate yourself"},
+    )
+
+
+def response_409_active_business_owner():
+    return HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail={"Error": "Owner of an active business cannot be deactivated"},
+    )

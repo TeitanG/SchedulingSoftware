@@ -10,7 +10,6 @@ from App.repositories.business import BusinessRepository
 from App.service.errors import conflict_message, response_404
 
 UNIQUE_MESSAGES = {
-    "businesses_name_unique": "A business with that name already exists",
     "businesses_email_unique": "A business with that email already exists",
     "business_members_one_business_per_owner": "User is already owner of another business",
 }

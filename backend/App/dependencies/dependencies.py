@@ -34,7 +34,9 @@ bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def get_user_service(session: SessionDep) -> UserService:
-    return UserService(SQLUserRepository(session))
+    return UserService(
+        SQLUserRepository(session), SQLBusinessMembersRepository(session)
+    )
 
 
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]

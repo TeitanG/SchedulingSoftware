@@ -11,6 +11,7 @@ from App.db.models.user import (
     UserUpdateActive,
 )
 from App.dependencies.dependencies import (
+    PlatformAdminDep,
     UserServiceDep,
     get_platform_admin,
     get_self,
@@ -61,9 +62,11 @@ def update_user(
 @router.patch(
     "/{user_id}/active",
     response_model=UserPublic,
-    dependencies=[Depends(get_platform_admin)],
 )
 def update_user_active(
-    service: UserServiceDep, user_id: uuid.UUID, data: UserUpdateActive
+    service: UserServiceDep,
+    user_id: uuid.UUID,
+    data: UserUpdateActive,
+    actor: PlatformAdminDep,
 ) -> User:
-    return service.set_active(user_id, active=data.active)
+    return service.set_active(user_id, active=data.active, actor=actor)

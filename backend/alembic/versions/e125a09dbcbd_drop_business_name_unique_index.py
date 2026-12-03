@@ -37,7 +37,7 @@ def downgrade() -> None:
     ).scalar_one()
     if duplicated_names:
         raise RuntimeError(
-            f"Cannot downgrade:{duplicated_names} business name(s) are used by "
+            f"Cannot downgrade: {duplicated_names} business name(s) are used by "
             "more than one business (ignoring case). The unique index "
             "businesses_name_unique cannot be recreated. Rename them manually first."
         )

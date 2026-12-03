@@ -79,4 +79,3 @@ class UserUpdate(SQLModel):
 
 class UserUpdateActive(SQLModel):
     active: bool
-

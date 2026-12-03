@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, datetime
 from enum import Enum
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -16,6 +17,9 @@ CONSENT_VERSION_MAX = 20
 PASSWORD_HASH_MAX = 255
 PASSWORD_MIN_LENGTH = 8
 PASSWORD_MAX_LENGTH = 128
+SLUG_MIN_LENGTH = 3
+SLUG_MAX_LENGTH = 50
+SLUG_PATTERN = r"^[a-z0-9]+(-[a-z0-9]+)*$"
 
 
 def utc_now() -> datetime:
@@ -53,6 +57,15 @@ def clean_name(value: str) -> str:
     value = value.strip()
     if not value:
         raise ValueError("Name cannot be empty")
+    return value
+
+
+def normalize_slug(value: str) -> str:
+    value = value.lower().strip()
+    if not re.fullmatch(SLUG_PATTERN, value):
+        raise ValueError(
+            "Slug can only contain lowercase letters, numbers and single hyphens"
+        )
     return value
 
 
