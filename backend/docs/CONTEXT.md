@@ -1,6 +1,6 @@
 Contexto del proyecto: SchedulingSoftware (backend)
 
-    Documento para retomar el trabajo en una conversación nueva o para que alguien nuevo entienda el proyecto. Última actualización: 2026-12-02. Las decisiones de diseño y su motivo están en docs/DECISIONS.md.
+    Documento para retomar el trabajo en una conversación nueva o para que alguien nuevo entienda el proyecto. Última actualización: 2026-12-03. Las decisiones de diseño y su motivo están en docs/DECISIONS.md.
 
 1. Qué es
 
@@ -81,7 +81,7 @@ Router
 
 5. Estado actual
 Entidad	Rutas	Estado
-businesses	/business	✅
+businesses	/business	✅ (slug único para el link de reserva; PATCH /slug solo propietario)
 users	/users	✅
 business_members	/business/{business_id}/members	✅
 services	/business/{business_id}/services	✅
@@ -122,10 +122,11 @@ Siguiente (orden acordado el 2026-12-01):
     1. (Hecho, 2026-12-01) users.last_login_at (primera pieza de "Cuentas inactivas" en DECISIONS.md): migración c26725356c67 (downgrade protegido) + AuthService.login la actualiza solo en un login correcto. Falta hacerlo también en el refresh cuando exista.
     2. (Hecho, 2026-12-01) Reglas 409 al desactivar usuarios: nadie se desactiva a sí mismo, ni al último administrador de la plataforma, ni al propietario de un negocio activo.
     3. Rutas de reserva (diseño decidido el 2026-12-01; ver "Rutas de reserva" en DECISIONS.md y el plan detallado en TODO.md). Resumen: link /book/{slug} (slug único, solo lo cambia el propietario, sin redirección); mirar es público; reservar con cuenta o sin cuenta (nombre, apellido, email verificado por código al abrir el link; V1 solo email); el sistema propone el profesional más cercano disponible (desempate: menos citas ese día) y el cliente lo confirma; datos de clientes se guardan y solo se anonimizan a petición. Orden: slug → rutas públicas de lectura → huecos libres → POST con cuenta → reserva sin cuenta (tras el paso 4) → customers.last_name.
-       Dónde se quedó (2026-12-02): el usuario escribió el modelo del slug en App/db/models/business.py (campo en BusinessBase, BusinessUpdateSlug, constantes en common.py). Primera revisión hecha: faltan el pattern y el CHECK, el validador de normalización (mode="before"), las reglas en BusinessUpdateSlug y el índice businesses_slug_unique sin lower() (detalle en TODO.md). Después: alembic check y la migración en tres pasos.
-       Pendiente de commit al cerrar el 2026-12-01: reglas 409 de set_active (router, servicio, repositorio, errores, dependencias), arreglos de la migración e125a09dbcbd y de UNIQUE_MESSAGES, formato de user.py y los docs. El último commit es c9d25b6.
+       Slug terminado y probado (2026-12-03, 24/24; falta el commit): businesses.slug (normalize_slug en common.py, CHECK businesses_slug_format, único businesses_slug_unique), migración 49182dd8db94 (tres pasos; downgrade protegido si hay slugs personalizados), POST /business lo recibe, PATCH /business/{business_id}/slug solo propietario (get_owner), mismo slug → 200 (idempotente), ocupado → 409. Siguiente: rutas públicas de solo lectura (GET /book/{slug}, servicios, profesionales).
+       Commit d6752db (2026-12-03): reglas 409 de set_active, arreglos de la migración e125a09dbcbd y de UNIQUE_MESSAGES y los docs. Incluye también el modelo del slug a medio hacer (sin migración todavía): hasta el commit de la migración, ese commit no arranca contra la BD.
     4. Notificaciones y verificación de email (con ella, la comprobación en POST /business).
-    Cambio de propietario (PATCH /business/{business_id}/owner): solo cuando exista el SOP.
+    Varios negocios por propietario (decidido 2026-12-03, ver DECISIONS.md): el primero por autoservicio; los adicionales solo vía soporte (plataforma) tras verificar la identidad. Se hace después del slug: quitar el índice business_members_one_business_per_owner, regla 409 en el servicio y ruta de la plataforma.
+    Cambio de propietario (PATCH /business/{business_id}/owner) y negocios adicionales: solo cuando exista el SOP de verificación de identidad.
     Pasos 6–8 – Refresh token, límite de intentos de login y auditoría.
 
 La base de datos se reinició a propósito el 2026-11-29 (docker compose down -v + alembic upgrade head). Datos de prueba: negocio "Claude Test 049e28" con usuarios claudetest-{admin,provA,provB,stranger}-049e28@example.com (contraseña ClaudeTest123), además de los del usuario.
@@ -180,4 +181,9 @@ En psql: \dt, \d tabla, \dT, \x, \q. Las consultas SQL terminan en ;.
     Los límites de Pydantic (ge, gt) deben decir lo mismo que los CHECK de Postgres, en Base y en Update.
     alembic check antes de revision --autogenerate; revisar el downgrade (borrar enums con checkfirst, nombres en minúsculas).
     Si Pylance marca algo raro, contrastar con pyright en la terminal y reiniciar el language server.
+    Preguntar por un tipo: isinstance(value, str), nunca value is str / is not str (compara con la clase y siempre da lo mismo). En validadores mode="before" llega cualquier cosa del JSON: anotar value: object y devolver sin tocar lo que no sea del tipo esperado (si no, AttributeError → 500).
+    sqlmodel.Field no tiene pattern y su regex se ignora en silencio: comprobar la regex a mano (re.fullmatch) en un validador.
+    Añadir una clave a UNIQUE_MESSAGES no basta: el método del servicio debe envolver la escritura en try / except IntegrityError + _raise_if_conflict, o el conflicto sale como 500.
+    El autogenerado de Alembic no crea los CHECK nuevos ni respeta los tres pasos de una columna obligatoria: leer siempre la migración generada.
+    Python pega strings seguidos sin espacio ("a" "b" → "ab"): el espacio va al final de cada línea del mensaje.
 

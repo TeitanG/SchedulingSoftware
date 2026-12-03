@@ -4,7 +4,7 @@ from typing import NoReturn
 from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 
-from App.db.models import Business, BusinessCreate, BusinessUpdate
+from App.db.models import Business, BusinessCreate, BusinessUpdate, BusinessUpdateSlug
 from App.db.models.business_members import BusinessMembers
 from App.repositories.business import BusinessRepository
 from App.service.errors import conflict_message, response_404
@@ -12,6 +12,7 @@ from App.service.errors import conflict_message, response_404
 UNIQUE_MESSAGES = {
     "businesses_email_unique": "A business with that email already exists",
     "business_members_one_business_per_owner": "User is already owner of another business",
+    "businesses_slug_unique": "Link is already taken",
 }
 
 
@@ -68,3 +69,14 @@ class BusinessService:
 
         self.repo.update(business, {"active": active})
         return business
+
+    def change_slug(self, business_id: uuid.UUID, data: BusinessUpdateSlug) -> Business:
+        business = self.get(business_id)
+
+        if business.slug == data.slug:
+            return business
+
+        try:
+            return self.repo.update(business, {"slug": data.slug})
+        except IntegrityError as error:
+            self._raise_if_conflict(error)

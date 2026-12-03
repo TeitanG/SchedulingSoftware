@@ -25,6 +25,7 @@ from .business import (
     BusinessType,
     BusinessUpdate,
     BusinessUpdateActive,
+    BusinessUpdateSlug,
 )
 from .business_members import (
     BusinessMembers,
@@ -51,10 +52,10 @@ from .common import (
     WEEKDAYS,
     AppointmentStatus,
     DaysOfTheWeek,
-    normalize_slug,
     clean_name,
     empty_to_none,
     normalize_phone,
+    normalize_slug,
     utc_now,
     validate_timezone,
 )

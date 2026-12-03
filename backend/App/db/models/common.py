@@ -60,8 +60,11 @@ def clean_name(value: str) -> str:
     return value
 
 
-def normalize_slug(value: str) -> str:
-    value = value.lower().strip()
+def normalize_slug(value: object) -> object:
+    if not isinstance(value, str):
+        return value
+
+    value = value.strip().lower()
     if not re.fullmatch(SLUG_PATTERN, value):
         raise ValueError(
             "Slug can only contain lowercase letters, numbers and single hyphens"

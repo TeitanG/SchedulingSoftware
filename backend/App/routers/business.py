@@ -9,12 +9,14 @@ from App.db.models.business import (
     BusinessPublic,
     BusinessUpdate,
     BusinessUpdateActive,
+    BusinessUpdateSlug,
 )
 from App.dependencies.dependencies import (
     BusinessServiceDep,
     CurrentUserDep,
     get_admin,
     get_current_member,
+    get_owner,
     get_platform_admin,
 )
 
@@ -70,3 +72,14 @@ def update_business_active_status(
     business_id: uuid.UUID, service: BusinessServiceDep, data: BusinessUpdateActive
 ) -> Business:
     return service.set_active(business_id, active=data.active)
+
+
+@router.patch(
+    "/{business_id}/slug",
+    response_model=BusinessPublic,
+    dependencies=[Depends(get_owner)],
+)
+def update_business_slug(
+    business_id: uuid.UUID, service: BusinessServiceDep, data: BusinessUpdateSlug
+) -> Business:
+    return service.change_slug(business_id, data)

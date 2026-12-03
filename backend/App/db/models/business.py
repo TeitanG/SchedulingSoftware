@@ -54,7 +54,7 @@ class Business(BusinessBase, table=True):
         CheckConstraint("length(trim(name)) > 0", name="businesses_name_not_blank"),
         UniqueConstraint("slug", name="businesses_slug_unique"),
         CheckConstraint(
-            f"slug ~ '{SLUG_PATTERN}' AND length(slug)>= {SLUG_MIN_LENGTH}",
+            f"slug ~ '{SLUG_PATTERN}' AND length(slug) >= {SLUG_MIN_LENGTH}",
             name="businesses_slug_format",
         ),
     )
@@ -92,7 +92,7 @@ class BusinessCreate(BusinessBase):
 
     @field_validator("slug", mode="before")
     @classmethod
-    def check_slug(cls, value: str) -> str:
+    def check_slug(cls, value: object) -> object:
         return normalize_slug(value)
 
 
@@ -149,5 +149,5 @@ class BusinessUpdateSlug(SQLModel):
 
     @field_validator("slug", mode="before")
     @classmethod
-    def check_slug(cls, value) -> str:
+    def check_slug(cls, value: object) -> object:
         return normalize_slug(value)
