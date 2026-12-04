@@ -29,7 +29,8 @@ It is built with a real product in mind, so the focus is on **data integrity** a
 ## Features
 
 - **Businesses** with their own time zone (IANA) and currency (COP / USD).
-- **Users and roles:** a person can belong to several businesses with different roles (admin, provider, or both).
+- **Authentication and authorization:** JWT login, passwords hashed with Argon2, and per-business roles (owner, admin, provider) plus a platform administrator. A person can belong to several businesses with different roles.
+- **Public booking links:** every business has a unique slug (`/book/{slug}`); customers can see the business, its active services and the providers of each service without an account.
 - **Services** with duration, price, and concurrent-appointment capacity, offered by one or more providers.
 - **Weekly availability** per provider, in the business's local time, with no overlapping blocks.
 - **Per-business customers**, with or without a user account, including a record of personal-data consent.
@@ -48,6 +49,8 @@ It is built with a real product in mind, so the focus is on **data integrity** a
 | Unhelpful uniqueness errors | `UNIQUE` violations are mapped to `409` by constraint name; any other integrity violation is not hidden, so missing validations surface immediately. |
 | Records with history that must never be lost | Soft deletes (`active`) and `ON DELETE RESTRICT` foreign keys. |
 | One business's resources reachable from another | Nested routes (`/business/{business_id}/…`) and an ownership check on every operation: a resource from another business returns `404`, exactly like a non-existent one. |
+| Knowing which businesses exist | Authorization is per business: a non-member gets `404` (same as a non-existent business), a member without the required role gets `403`. Implemented as FastAPI dependencies, not middleware, so each route declares its own permission. |
+| Leaking internal data on public pages | Public booking routes use their own response schemas (no emails, ids or internal flags) and treat an inactive business exactly like a non-existent one. |
 | Guessable identifiers | UUID primary keys; the readable booking code is a separate field generated with `secrets`. |
 | Schema evolution | Alembic migrations, version-controlled from day one; downgrades that would lose data stop with a clear message instead of deleting it. |
 
@@ -130,14 +133,18 @@ Interactive documentation (OpenAPI) is available at `/scalar` once the applicati
 
 | Resource | Base path | Operations |
 |---|---|---|
-| Businesses | `/business` | create, list, get, update |
-| Users | `/users` | create, list, get, update |
+| Auth | `/auth` | login (JWT access token), current user |
+| Users | `/users` | register (public), list, get, update, activate / deactivate (platform) |
+| Businesses | `/business` | create (creator becomes owner), list (platform), get, update, change slug (owner), activate / deactivate (platform) |
 | Members | `/business/{business_id}/members` | create, list, get, update |
 | Services | `/business/{business_id}/services` | create, list, get, update |
 | Service providers | `/business/{business_id}/services/{service_id}/providers` | add, list, remove |
 | Availability | `/business/{business_id}/members/{member_id}/availabilities` | create, list, get, update |
-| Customers | `/business/{business_id}/customer` | create, list, get, update |
+| Customers | `/business/{business_id}/customers` | create, list, get, update |
 | Appointments | `/business/{business_id}/appointments` | create, list (filter by status), get, change status, edit notes, history |
+| Public booking | `/book/{slug}` | business, active services, providers of a service (no authentication) |
+
+Every route except registration, login and `/book/...` requires an `Authorization: Bearer <token>` header. Management routes under `/business/{business_id}/...` also require being an active member of that business, with the role each operation needs.
 
 **Conventions:**
 
@@ -147,7 +154,9 @@ Interactive documentation (OpenAPI) is available at `/scalar` once the applicati
 
 | Code | When |
 |---|---|
-| `404` | The resource does not exist or does not belong to the business in the URL |
+| `401` | Missing, invalid or expired token |
+| `403` | Authenticated, but the role does not allow the operation |
+| `404` | The resource does not exist or does not belong to the business in the URL (also: not a member of that business) |
 | `409` | Conflict with the current state: duplicate, inactive resource, no capacity left, transition not allowed |
 | `422` | Invalid data |
 
@@ -218,9 +227,11 @@ For local development, matching the database defined in `docker-compose.yml`:
 ```env
 DATABASE_URL=postgresql+psycopg://app:app@localhost:5433/scheduling
 SQL_ECHO=false
+SECRET_KEY=<generate one: python -c "import secrets; print(secrets.token_urlsafe())">
+ACCESS_TOKEN_EXPIRE_MINUTES=10
 ```
 
-These are the development-only credentials already defined in `docker-compose.yml`. `DATABASE_URL` is required (the application will not start without it); `SQL_ECHO=true` logs every SQL statement.
+The database credentials are the development-only ones already defined in `docker-compose.yml`. `DATABASE_URL` and `SECRET_KEY` are required (the application will not start without them). `SECRET_KEY` signs the JWTs: generate your own and never commit it. `SQL_ECHO=true` logs every SQL statement.
 
 ```bash
 # 5. Migrations
@@ -242,7 +253,6 @@ pip install -r requirements-dev.txt   # runtime dependencies + dev tools
 
 ```bash
 ruff check App          # linting
-
 ruff format App         # formatting
 pyright App             # static type checking
 alembic check           # verify that models and database schema match
@@ -255,7 +265,11 @@ alembic check           # verify that models and database schema match
 - [x] Weekly availability with overlap detection
 - [x] Customers
 - [x] Appointments: validated booking, statuses, and history
-- [ ] Authentication and authorization with JWT
-- [ ] Available-slots endpoint for booking
+- [x] Authentication (JWT) and per-business role authorization on every endpoint
+- [x] Public booking links: business, services and providers by slug
+- [ ] Available slots with a suggested provider, and public booking
+- [ ] Email verification and notifications
+- [ ] Refresh tokens, login rate limiting and audit log
+- [ ] Several businesses per owner (additional ones created by support)
 - [ ] Automated tests with pytest and continuous integration
 - [ ] Frontend with React + TypeScript + Vite

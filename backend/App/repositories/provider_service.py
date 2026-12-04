@@ -4,7 +4,9 @@ from abc import ABC, abstractmethod
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
+from App.db.models.business_members import BusinessMembers
 from App.db.models.provider_service import ProviderService
+from App.db.models.user import User
 
 
 class ProviderServiceRepository(ABC):
@@ -29,6 +31,12 @@ class ProviderServiceRepository(ABC):
     def list_by_service(
         self, service_id: uuid.UUID, *, limit: int = 50, offset: int = 0
     ) -> list[ProviderService]:
+        pass
+
+    @abstractmethod
+    def list_active_providers(
+        self, service_id: uuid.UUID, *, limit: int = 50, offset: int = 0
+    ) -> list[tuple[uuid.UUID, str]]:
         pass
 
 
@@ -64,6 +72,26 @@ class SQLProviderServiceRepository(ProviderServiceRepository):
             select(ProviderService)
             .where(ProviderService.service_id == service_id)
             .order_by(col(ProviderService.created_at), col(ProviderService.member_id))
+            .offset(offset)
+            .limit(limit)
+        )
+        return list(self.session.exec(statement).all())
+
+    def list_active_providers(
+        self, service_id: uuid.UUID, *, limit: int = 50, offset: int = 0
+    ) -> list[tuple[uuid.UUID, str]]:
+        statement = (
+            select(BusinessMembers.id, User.name)
+            .select_from(ProviderService)
+            .join(BusinessMembers, col(ProviderService.member_id) == BusinessMembers.id)
+            .join(User, col(BusinessMembers.user_id) == User.id)
+            .where(
+                ProviderService.service_id == service_id,
+                BusinessMembers.is_provider,
+                BusinessMembers.active,
+                User.active,
+            )
+            .order_by(col(User.name), col(BusinessMembers.id))
             .offset(offset)
             .limit(limit)
         )

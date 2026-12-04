@@ -98,3 +98,15 @@ WEEKDAYS = (
     DaysOfTheWeek.saturday,
     DaysOfTheWeek.sunday,
 )
+
+
+class BusinessType(str, Enum):
+    medical = "medical"
+    beauty = "beauty"
+    logistics = "logistics"
+    custom = "custom"
+
+
+class Currency(str, Enum):
+    COP = "COP"
+    USD = "USD"

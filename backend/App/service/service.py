@@ -29,6 +29,7 @@ class CatalogService:
 
     def create(self, business_id: uuid.UUID, data: ServiceCreate) -> Service:
         business = self.business_repo.get(business_id)
+
         if business is None:
             raise response_404("Business")
 
@@ -43,6 +44,7 @@ class CatalogService:
 
     def get(self, business_id: uuid.UUID, service_id: uuid.UUID) -> Service:
         service = self.repo.get(service_id)
+
         if service is None or service.business_id != business_id:
             raise response_404("Service")
 
@@ -72,6 +74,7 @@ class CatalogService:
 
         if business is None:
             raise response_404("Business")
+
         if not business.active:
             raise response_409_inactive("Business")
 

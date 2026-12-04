@@ -1,6 +1,5 @@
 import uuid
 from datetime import datetime
-from enum import Enum
 
 from pydantic import EmailStr, field_validator
 from sqlalchemy import CheckConstraint, DateTime, Index, UniqueConstraint, text
@@ -15,6 +14,8 @@ from .common import (
     SLUG_MIN_LENGTH,
     SLUG_PATTERN,
     TIMEZONE_MAX,
+    BusinessType,
+    Currency,
     clean_name,
     empty_to_none,
     normalize_phone,
@@ -22,18 +23,6 @@ from .common import (
     utc_now,
     validate_timezone,
 )
-
-
-class BusinessType(str, Enum):
-    medical = "medical"
-    beauty = "beauty"
-    logistics = "logistics"
-    custom = "custom"
-
-
-class Currency(str, Enum):
-    COP = "COP"
-    USD = "USD"
 
 
 class BusinessBase(SQLModel):

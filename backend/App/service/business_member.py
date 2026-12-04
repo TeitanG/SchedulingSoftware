@@ -73,6 +73,7 @@ class BusinessMemberService:
 
     def get(self, business_id: uuid.UUID, member_id: uuid.UUID) -> BusinessMembers:
         business_member = self.repo.get(member_id)
+
         if business_member is None or business_member.business_id != business_id:
             raise response_404("Business member")
 

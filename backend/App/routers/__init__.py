@@ -7,6 +7,7 @@ from . import (
     appointment_history,
     auth,
     availability,
+    booking,
     business,
     business_member,
     customer,
@@ -28,3 +29,4 @@ router.include_router(provider_service.router)
 router.include_router(customer.router)
 router.include_router(appointment_history.router)
 router.include_router(auth.router)
+router.include_router(booking.router)

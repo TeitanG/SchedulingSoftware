@@ -1,0 +1,28 @@
+import uuid
+
+from sqlmodel import SQLModel
+
+from App.db.models.common import BusinessType, Currency
+
+
+class BookingBusinessPublic(SQLModel):
+    name: str
+    business_type: BusinessType
+    address: str | None
+    timezone: str
+    phone_number: str
+    currency: Currency
+    slug: str
+
+
+class BookingServicePublic(SQLModel):
+    id: uuid.UUID
+    name: str
+    description: str | None
+    price_amount: int
+    duration: int
+
+
+class BookingProviderPublic(SQLModel):
+    id: uuid.UUID
+    name: str

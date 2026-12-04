@@ -19,10 +19,14 @@ from .availability import (
     AvailabilityPublic,
     AvailabilityUpdate,
 )
+from .booking import (
+    BookingBusinessPublic,
+    BookingProviderPublic,
+    BookingServicePublic,
+)
 from .business import (
     Business,
     BusinessCreate,
-    BusinessType,
     BusinessUpdate,
     BusinessUpdateActive,
     BusinessUpdateSlug,
@@ -51,6 +55,8 @@ from .common import (
     TIMEZONE_MAX,
     WEEKDAYS,
     AppointmentStatus,
+    BusinessType,
+    Currency,
     DaysOfTheWeek,
     clean_name,
     empty_to_none,

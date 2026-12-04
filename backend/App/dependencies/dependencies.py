@@ -21,6 +21,7 @@ from App.service.appointment import AppointmentService
 from App.service.appointment_history import AppointmentStatusHistoryService
 from App.service.auth import AuthService
 from App.service.availability import AvailabilityService
+from App.service.booking import BookingService
 from App.service.business import BusinessService
 from App.service.business_member import BusinessMemberService
 from App.service.customer import CustomerService
@@ -222,3 +223,14 @@ def get_self_or_platform_admin(
 
 
 SelfOrPlatformAdminDep = Annotated[User, Depends(get_self_or_platform_admin)]
+
+
+def get_booking_service(session: SessionDep) -> BookingService:
+    return BookingService(
+        SQLBusinessRepository(session),
+        SQLServiceRepository(session),
+        SQLProviderServiceRepository(session),
+    )
+
+
+BookingServiceDep = Annotated[BookingService, Depends(get_booking_service)]

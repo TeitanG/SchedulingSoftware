@@ -10,6 +10,9 @@ from .auth import (
 from .availability import (
     AvailabilityService,
 )
+from .booking import (
+    BookingService,
+)
 from .business import (
     BusinessService,
 )

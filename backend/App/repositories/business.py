@@ -27,6 +27,10 @@ class BusinessRepository(ABC):
     def add_with_owner(self, business: Business, owner: BusinessMembers) -> Business:
         pass
 
+    @abstractmethod
+    def get_by_slug(self, slug: str) -> Business | None:
+        pass
+
 
 class SQLBusinessRepository(BusinessRepository):
     def __init__(self, session: Session):
@@ -70,3 +74,8 @@ class SQLBusinessRepository(BusinessRepository):
             raise
         self.session.refresh(business)
         return business
+
+    def get_by_slug(self, slug: str) -> Business | None:
+        statement = select(Business).where(Business.slug == slug)
+
+        return self.session.exec(statement).one_or_none()

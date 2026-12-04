@@ -91,6 +91,7 @@ customers	/business/{business_id}/customers	✅ (user_id opcional, nunca del JSO
 appointments	/business/{business_id}/appointments	✅ (cita + primera fila de historial en una sola transacción, FOR UPDATE del proveedor)
 appointments_status_history	/business/{business_id}/appointments/{appointment_id}/history	✅ (solo inserción; changed_by opcional)
 auth	/auth/login, /auth/me	⏳ En curso (ver sección 6)
+booking (público)	/book/{slug}, /book/{slug}/services, /book/{slug}/services/{service_id}/providers	✅ lectura (sin token; schemas propios). Falta: slots y POST de la cita
 
 Las reglas de las citas (ends_at calculado por el servidor, zona horaria, capacidad, transiciones de estado, booking_code) están en DECISIONS.md → "Citas".
 6. En curso: login y autorización
@@ -122,7 +123,8 @@ Siguiente (orden acordado el 2026-12-01):
     1. (Hecho, 2026-12-01) users.last_login_at (primera pieza de "Cuentas inactivas" en DECISIONS.md): migración c26725356c67 (downgrade protegido) + AuthService.login la actualiza solo en un login correcto. Falta hacerlo también en el refresh cuando exista.
     2. (Hecho, 2026-12-01) Reglas 409 al desactivar usuarios: nadie se desactiva a sí mismo, ni al último administrador de la plataforma, ni al propietario de un negocio activo.
     3. Rutas de reserva (diseño decidido el 2026-12-01; ver "Rutas de reserva" en DECISIONS.md y el plan detallado en TODO.md). Resumen: link /book/{slug} (slug único, solo lo cambia el propietario, sin redirección); mirar es público; reservar con cuenta o sin cuenta (nombre, apellido, email verificado por código al abrir el link; V1 solo email); el sistema propone el profesional más cercano disponible (desempate: menos citas ese día) y el cliente lo confirma; datos de clientes se guardan y solo se anonimizan a petición. Orden: slug → rutas públicas de lectura → huecos libres → POST con cuenta → reserva sin cuenta (tras el paso 4) → customers.last_name.
-       Slug terminado y probado (2026-12-03, 24/24; falta el commit): businesses.slug (normalize_slug en common.py, CHECK businesses_slug_format, único businesses_slug_unique), migración 49182dd8db94 (tres pasos; downgrade protegido si hay slugs personalizados), POST /business lo recibe, PATCH /business/{business_id}/slug solo propietario (get_owner), mismo slug → 200 (idempotente), ocupado → 409. Siguiente: rutas públicas de solo lectura (GET /book/{slug}, servicios, profesionales).
+       Slug terminado y probado (2026-12-03, 24/24): businesses.slug (normalize_slug en common.py, CHECK businesses_slug_format, único businesses_slug_unique), migración 49182dd8db94 (tres pasos; downgrade protegido si hay slugs personalizados), POST /business lo recibe, PATCH /business/{business_id}/slug solo propietario (get_owner), mismo slug → 200 (idempotente), ocupado → 409. Commit eba98a1.
+       Rutas públicas de lectura terminadas y probadas (2026-12-03, 38 pruebas contra la API): router /book sin autenticación, BookingService y schemas Booking...Public en App/db/models/booking.py. GET /book/{slug} (slug con lower(), inexistente o inactivo → mismo 404), GET /book/{slug}/services (solo activos, paginado) y GET /book/{slug}/services/{service_id}/providers (JOIN provider_services → business_members → users; solo proveedores activos con usuario activo; servicio inexistente, inactivo o de otro negocio → mismo 404). Router con prefix /book/{slug}; la ruta del negocio es "" (no "/", que añade barra final y provoca un 307). Siguiente: huecos libres (GET /book/{slug}/slots).
        Commit d6752db (2026-12-03): reglas 409 de set_active, arreglos de la migración e125a09dbcbd y de UNIQUE_MESSAGES y los docs. Incluye también el modelo del slug a medio hacer (sin migración todavía): hasta el commit de la migración, ese commit no arranca contra la BD.
     4. Notificaciones y verificación de email (con ella, la comprobación en POST /business).
     Varios negocios por propietario (decidido 2026-12-03, ver DECISIONS.md): el primero por autoservicio; los adicionales solo vía soporte (plataforma) tras verificar la identidad. Se hace después del slug: quitar el índice business_members_one_business_per_owner, regla 409 en el servicio y ruta de la plataforma.
@@ -185,5 +187,10 @@ En psql: \dt, \d tabla, \dT, \x, \q. Las consultas SQL terminan en ;.
     sqlmodel.Field no tiene pattern y su regex se ignora en silencio: comprobar la regex a mano (re.fullmatch) en un validador.
     Añadir una clave a UNIQUE_MESSAGES no basta: el método del servicio debe envolver la escritura en try / except IntegrityError + _raise_if_conflict, o el conflicto sale como 500.
     El autogenerado de Alembic no crea los CHECK nuevos ni respeta los tres pasos de una columna obligatoria: leer siempre la migración generada.
+    response_model: los campos del schema deben llamarse igual que los atributos del objeto devuelto (id, no service_id) y aceptar todo lo que la tabla pueda guardar (str | None si la columna admite NULL); si no, 500.
+    Dependencias: siempre SessionDep, nunca Session a secas (FastAPI intentaría leerla de la petición y falla al registrar la ruta). Pyright no lo detecta.
+    Una ruta que devuelve una lista lleva response_model=list[X]; con X a secas, 500 (incluso con la lista vacía).
+    Con el {parametro} en el prefix del router, la ruta raíz es "" y no "/": "/" crea la URL con barra final y la URL sin barra recibe un 307.
+    Decorador de ruta con @: router.get(...) sin @ no registra nada (la URL da el 404 genérico de FastAPI, sin {"Error": ...}). Pista: Ruff separa con dos líneas en blanco la sentencia suelta del def.
     Python pega strings seguidos sin espacio ("a" "b" → "ab"): el espacio va al final de cada línea del mensaje.
 

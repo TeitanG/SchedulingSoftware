@@ -1,0 +1,45 @@
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Query
+
+from App.db.models.booking import (
+    BookingBusinessPublic,
+    BookingProviderPublic,
+    BookingServicePublic,
+)
+from App.db.models.business import Business
+from App.db.models.service import Service
+from App.dependencies.dependencies import BookingServiceDep
+
+router = APIRouter(prefix="/book/{slug}", tags=["Booking"])
+
+
+@router.get("", response_model=BookingBusinessPublic)
+def get_booking_business(service: BookingServiceDep, slug: str) -> Business:
+    return service.get_business(slug)
+
+
+@router.get("/services", response_model=list[BookingServicePublic])
+def get_booking_services(
+    service: BookingServiceDep,
+    slug: str,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> list[Service]:
+    return list(service.get_services(slug=slug, limit=limit, offset=offset))
+
+
+@router.get(
+    "/services/{service_id}/providers", response_model=list[BookingProviderPublic]
+)
+def get_booking_providers(
+    service: BookingServiceDep,
+    slug: str,
+    service_id: uuid.UUID,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> list[BookingProviderPublic]:
+    return service.get_providers(
+        slug=slug, service_id=service_id, limit=limit, offset=offset
+    )
