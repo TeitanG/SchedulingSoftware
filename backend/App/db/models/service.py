@@ -5,7 +5,15 @@ from pydantic import field_validator
 from sqlalchemy import CheckConstraint, DateTime, Index, text
 from sqlmodel import Field, SQLModel
 
-from .common import DESCRIPTION_MAX, NAME_MAX, clean_name, empty_to_none, utc_now
+from .common import (
+    DESCRIPTION_MAX,
+    MIN_NOTICE_DEFAULT,
+    NAME_MAX,
+    SLOT_DEFAULT,
+    clean_name,
+    empty_to_none,
+    utc_now,
+)
 
 
 class ServiceBase(SQLModel):
@@ -15,6 +23,16 @@ class ServiceBase(SQLModel):
     duration: int = Field(gt=0)
     capacity: int = Field(default=1, ge=1)
     active: bool = Field(default=True)
+    slot_interval: int = Field(
+        default=SLOT_DEFAULT,
+        gt=0,
+        sa_column_kwargs={"server_default": str(SLOT_DEFAULT)},
+    )
+    min_notice: int = Field(
+        default=MIN_NOTICE_DEFAULT,
+        ge=0,
+        sa_column_kwargs={"server_default": str(MIN_NOTICE_DEFAULT)},
+    )
 
 
 class Service(ServiceBase, table=True):
@@ -30,6 +48,11 @@ class Service(ServiceBase, table=True):
         CheckConstraint("price_amount > 0", name="services_price_positive"),
         CheckConstraint("duration > 0", name="services_duration_positive"),
         CheckConstraint("capacity>= 1", name="services_capacity_min_one"),
+        CheckConstraint(
+            "slot_interval > 0",
+            name="services_slot_interval_positive",
+        ),
+        CheckConstraint("min_notice >= 0", name="services_min_notice_non_negative"),
     )
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
@@ -73,10 +96,20 @@ class ServiceUpdate(SQLModel):
     duration: int | None = Field(default=None, gt=0)
     capacity: int | None = Field(default=None, ge=1)
     active: bool | None = Field(default=None)
+    slot_interval: int | None = Field(default=None, gt=0)
+    min_notice: int | None = Field(default=None, ge=0)
 
-    @field_validator("name", "price_amount", "duration", "capacity", "active")
+    @field_validator(
+        "name",
+        "price_amount",
+        "duration",
+        "capacity",
+        "active",
+        "slot_interval",
+        "min_notice",
+    )
     @classmethod
-    def reject_null(cls, value):
+    def reject_null(cls, value) -> str | int | bool:
         if value is None:
             raise ValueError("This field cannot be null")
         return value

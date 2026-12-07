@@ -1,6 +1,6 @@
 Decisiones de diseño
 
-    Decisiones vigentes del proyecto y su motivo. Cuando una decisión cambia, se reescribe en su forma actual y se borra lo que deja de aplicar; el historial de cambios queda en Git. Última actualización: 2026-12-03.
+    Decisiones vigentes del proyecto y su motivo. Cuando una decisión cambia, se reescribe en su forma actual y se borra lo que deja de aplicar; el historial de cambios queda en Git. Última actualización: 2026-12-06.
 
 Base de datos
 
@@ -21,7 +21,7 @@ Base de datos
     Las migraciones se versionan en Git y nunca se editan una vez compartidas.
     El autogenerado de Alembic no detecta cambios dentro de un CHECK ni CHECK nuevos en tablas existentes: esas migraciones se escriben a mano (ej. 8353b73d7dd1, precio > 0; 49182dd8db94, businesses_slug_format con op.create_check_constraint). El texto del CHECK va fijo en la migración, sin importar constantes del código: una migración debe hacer siempre lo mismo aunque la constante cambie después.
     Añadir una columna obligatoria a una tabla con datos se hace en tres pasos dentro de la migración: columna opcional, rellenar las filas existentes, columna obligatoria (ej. c645a529e598, password_hash).
-    Un downgrade que no se puede hacer sin perder o inventar datos no borra nada: comprueba primero y se detiene con un mensaje claro (ej. 0b9d904842cc, 188a2956d872, c645a529e598).
+    Un downgrade que no se puede hacer sin perder o inventar datos no borra nada: comprueba primero y se detiene con un mensaje claro (ej. 0b9d904842cc, 188a2956d872, c645a529e598, 2f16dcb24a57). Si hay varias causas, se juntan en una lista y se lanza un solo error con todas: con varios raise seguidos solo se vería la primera.
 
 Modelo de dominio
 
@@ -83,11 +83,25 @@ Negocios
         Datos de clientes (protección de datos, Ley 1581 de 2012): se guardan (son del negocio, que es el responsable; la plataforma es el encargado) y se reutilizan por email verificado. Solo se borran si el cliente lo pide: entonces se anonimiza su Customer, como con los usuarios (appointments.client_id usa RESTRICT y las citas son del negocio). No se borra automáticamente al completar o cancelar. Pendiente de confirmar con asesoría legal (plazos de conservación en negocios médicos). Depende de las notificaciones y de la verificación (paso 4 del orden acordado).
         Profesional: por defecto se propone el más cercano disponible (closest available) y el cliente confirma ese profesional o elige otro. El POST de la cita lleva siempre el provider_id confirmado: el servidor no asigna a escondidas al crear, solo propone al calcular los huecos. Si ese profesional ya no está libre → 409. Desempate entre profesionales libres a la misma hora: el que tiene menos citas ese día.
         Las respuestas de reserva usan schemas propios (no los de gestión) para no filtrar datos internos (email del profesional, active, etc.). Qué sale (decidido 2026-12-03; regla: solo lo que el cliente necesita para reservar):
-            Negocio: name, business_type, address, phone_number, timezone, currency y slug. No salen id, email, active ni created_at. El email del negocio no es público (blanco de spam; el teléfono basta como contacto; añadirlo después es más fácil que quitarlo).
+            Negocio: name, business_type, address, phone_number, timezone, currency, slug y booking_window_days (añadido 2026-12-06: el calendario del frontend necesita saber hasta qué día dejar elegir; si no, el cliente elige una fecha y recibe un 422 sin entender por qué). No salen id, email, active ni created_at. El email del negocio no es público (blanco de spam; el teléfono basta como contacto; añadirlo después es más fácil que quitarlo).
             Servicio: id, name, description, price_amount y duration. No salen capacity (dato interno: el cliente solo necesita saber si hay huecos, y eso lo dicen los slots), active, business_id ni las fechas.
             Profesional: id del miembro (lo necesita el POST de la cita) y name del usuario. No salen email ni roles. Solo se muestran miembros con is_provider, activos, con el usuario activo y vinculados al servicio.
         El slug de la URL se normaliza con lower() antes de buscar: /book/Barberia-Central encuentra barberia-central. No hay ambigüedad porque los slugs se guardan siempre en minúsculas (CHECK businesses_slug_format).
         Estructura: router App/routers/booking.py (prefix /book, sin autenticación), servicio propio BookingService y schemas en App/db/models/booking.py.
+
+        Huecos libres (decidido 2026-12-03): GET /book/{slug}/slots?service_id=…&date=…[&provider_id=…].
+            date es una fecha local del negocio (su zona horaria decide el día de la semana y los bloques de disponibilidad).
+            Un hueco se ofrece si cabe entero en un bloque de disponibilidad del profesional, no ha pasado la anticipación mínima y las citas pending/confirmed que se solapan son menos que services.capacity: la misma regla que al crear la cita (si no coinciden, el cliente vería huecos que luego dan 409).
+            Configurable por cada negocio según lo que vende (motivo: un corte de pelo y una tintura de 2–4 h, o el envío de una carga Medellín–Bogotá, no se agendan igual):
+                Límites (cambiados el 2026-12-06; sustituyen a "múltiplo de 5, 5–240" y "1–30"): se deja libertad al negocio en lugar de imponer valores "redondos"; cada uno elige si sus huecos empiezan cada 1, 7 o 50 minutos.
+                services.slot_interval: cada cuántos minutos empieza un hueco. Por defecto 15; > 0, sin máximo ni múltiplo obligatorio. No puede ser 0: es el paso con el que avanza el generador de huecos, y con 0 el bucle no avanza nunca (petición colgada).
+                services.min_notice: anticipación mínima en minutos (5 min para un corte, 360 para preparar una carga). Por defecto 15; ≥ 0 (0 = se puede reservar para ya mismo).
+                businesses.booking_window_days: hasta cuántos días adelante se puede reservar. Por defecto 30; entre 0 y 365 (0 = solo hoy). Por negocio y no por servicio: hasta dónde abre su agenda es una decisión de todo el negocio. Fecha pasada o fuera de la ventana → 422.
+                Los límites van en Pydantic (Base y Update) y en CHECK, con los mismos valores. Las columnas llevan server_default, así que la migración rellena las filas existentes en un solo paso. Las constantes (SLOT_DEFAULT, MIN_NOTICE_DEFAULT, BOOKING_WINDOW_DAYS_DEFAULT / _MAX) viven en common.py; la migración lleva los valores fijos.
+            Profesional propuesto por hueco: entre los libres a esa hora, el que tiene menos citas ese día; si empatan, el de menor id (resultado estable). Con provider_id solo se calculan los de ese profesional.
+            Horas en la respuesta con la zona del negocio (ISO 8601 con offset, ej. 2026-12-05T09:00:00-05:00): es un instante exacto, y el frontend lo convierte a la zona del navegador del cliente. Recomendación para el frontend: mostrar la hora del negocio y, si el navegador está en otra zona, también la del cliente ("9:00 hora de Bogotá (15:00 tu hora)"), para que nadie llegue a la hora equivocada.
+            Implementación: pocas consultas (disponibilidades y citas de los profesionales de ese día) y el cálculo en una función pura sin base de datos ni HTTP (App/service/slots.py), que será la primera en tener tests con pytest.
+            La duración del servicio sigue siendo fija: para servicios de duración variable (tintura de 2–4 h), el negocio pone la máxima o crea variantes.
 
 Autenticación y autorización
 

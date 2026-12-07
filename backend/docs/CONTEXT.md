@@ -1,6 +1,6 @@
 Contexto del proyecto: SchedulingSoftware (backend)
 
-    Documento para retomar el trabajo en una conversación nueva o para que alguien nuevo entienda el proyecto. Última actualización: 2026-12-03. Las decisiones de diseño y su motivo están en docs/DECISIONS.md.
+    Documento para retomar el trabajo en una conversación nueva o para que alguien nuevo entienda el proyecto. Última actualización: 2026-12-06. Las decisiones de diseño y su motivo están en docs/DECISIONS.md.
 
 1. Qué es
 
@@ -125,6 +125,7 @@ Siguiente (orden acordado el 2026-12-01):
     3. Rutas de reserva (diseño decidido el 2026-12-01; ver "Rutas de reserva" en DECISIONS.md y el plan detallado en TODO.md). Resumen: link /book/{slug} (slug único, solo lo cambia el propietario, sin redirección); mirar es público; reservar con cuenta o sin cuenta (nombre, apellido, email verificado por código al abrir el link; V1 solo email); el sistema propone el profesional más cercano disponible (desempate: menos citas ese día) y el cliente lo confirma; datos de clientes se guardan y solo se anonimizan a petición. Orden: slug → rutas públicas de lectura → huecos libres → POST con cuenta → reserva sin cuenta (tras el paso 4) → customers.last_name.
        Slug terminado y probado (2026-12-03, 24/24): businesses.slug (normalize_slug en common.py, CHECK businesses_slug_format, único businesses_slug_unique), migración 49182dd8db94 (tres pasos; downgrade protegido si hay slugs personalizados), POST /business lo recibe, PATCH /business/{business_id}/slug solo propietario (get_owner), mismo slug → 200 (idempotente), ocupado → 409. Commit eba98a1.
        Rutas públicas de lectura terminadas y probadas (2026-12-03, 38 pruebas contra la API): router /book sin autenticación, BookingService y schemas Booking...Public en App/db/models/booking.py. GET /book/{slug} (slug con lower(), inexistente o inactivo → mismo 404), GET /book/{slug}/services (solo activos, paginado) y GET /book/{slug}/services/{service_id}/providers (JOIN provider_services → business_members → users; solo proveedores activos con usuario activo; servicio inexistente, inactivo o de otro negocio → mismo 404). Router con prefix /book/{slug}; la ruta del negocio es "" (no "/", que añade barra final y provoca un 307). Siguiente: huecos libres (GET /book/{slug}/slots).
+       Huecos libres en curso (2026-12-06): migración 2f16dcb24a57 aplicada (services.slot_interval > 0, services.min_notice ≥ 0, businesses.booking_window_days 0–365, con server_default, CHECK y downgrade protegido; sin commit todavía). booking_window_days sale también en BookingBusinessPublic. Siguiente: schema del hueco y función pura App/service/slots.py. Límites en DECISIONS.md → "Huecos libres".
        Commit d6752db (2026-12-03): reglas 409 de set_active, arreglos de la migración e125a09dbcbd y de UNIQUE_MESSAGES y los docs. Incluye también el modelo del slug a medio hacer (sin migración todavía): hasta el commit de la migración, ese commit no arranca contra la BD.
     4. Notificaciones y verificación de email (con ella, la comprobación en POST /business).
     Varios negocios por propietario (decidido 2026-12-03, ver DECISIONS.md): el primero por autoservicio; los adicionales solo vía soporte (plataforma) tras verificar la identidad. Se hace después del slug: quitar el índice business_members_one_business_per_owner, regla 409 en el servicio y ruta de la plataforma.
@@ -145,6 +146,8 @@ El detalle de cada paso está en la lista personal de pendientes (docs/TODO.md, 
     Frontend (React + TypeScript + Vite): todavía no empezado.
 
 8. Comandos del día a día
+
+Para montar el proyecto desde cero en otro computador (Git, Python 3.13, Docker, .env, migraciones): docs/clonegit.md.
 
 Docker (desde la raíz del repo, con Docker Desktop abierto):
 
@@ -192,5 +195,9 @@ En psql: \dt, \d tabla, \dT, \x, \q. Las consultas SQL terminan en ;.
     Una ruta que devuelve una lista lleva response_model=list[X]; con X a secas, 500 (incluso con la lista vacía).
     Con el {parametro} en el prefix del router, la ruta raíz es "" y no "/": "/" crea la URL con barra final y la URL sin barra recibe un 307.
     Decorador de ruta con @: router.get(...) sin @ no registra nada (la URL da el 404 genérico de FastAPI, sin {"Error": ...}). Pista: Ruff separa con dos líneas en blanco la sentencia suelta del def.
-    Python pega strings seguidos sin espacio ("a" "b" → "ab"): el espacio va al final de cada línea del mensaje.
+    Python pega strings seguidos sin espacio ("a" "b" → "ab"): el espacio va al final de cada línea del mensaje. También en el SQL de las migraciones ("FROM services" "WHERE" → servicesWHERE).
+    Nombres de columna dentro de strings (CHECK, SQL de migraciones, @field_validator): ninguna herramienta los revisa; una errata (booking_window_day) solo aparece al ejecutar.
+    Cantidades (minutos, días) son int, no time ni date: time es una hora del reloj y date una fecha.
+    lt excluye el límite y le lo incluye: un máximo "hasta 365" es le=365.
+    Varios raise seguidos solo muestran el primero: si hay varias causas, juntarlas en una lista y lanzar un solo error.
 

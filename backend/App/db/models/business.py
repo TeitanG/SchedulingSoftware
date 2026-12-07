@@ -7,6 +7,8 @@ from sqlmodel import Field, SQLModel
 
 from .common import (
     ADDRESS_MAX,
+    BOOKING_WINDOW_DAYS_DEFAULT,
+    BOOKING_WINDOW_DAYS_MAX,
     EMAIL_MAX,
     NAME_MAX,
     PHONE_MAX,
@@ -34,6 +36,12 @@ class BusinessBase(SQLModel):
     timezone: str = Field(default="America/Bogota", max_length=TIMEZONE_MAX)
     currency: Currency = Field(default=Currency.COP)
     slug: str = Field(max_length=SLUG_MAX_LENGTH, min_length=SLUG_MIN_LENGTH)
+    booking_window_days: int = Field(
+        default=BOOKING_WINDOW_DAYS_DEFAULT,
+        ge=0,
+        le=BOOKING_WINDOW_DAYS_MAX,
+        sa_column_kwargs={"server_default": str(BOOKING_WINDOW_DAYS_DEFAULT)},
+    )
 
 
 class Business(BusinessBase, table=True):
@@ -45,6 +53,10 @@ class Business(BusinessBase, table=True):
         CheckConstraint(
             f"slug ~ '{SLUG_PATTERN}' AND length(slug) >= {SLUG_MIN_LENGTH}",
             name="businesses_slug_format",
+        ),
+        CheckConstraint(
+            "booking_window_days >= 0 AND booking_window_days <= 365",
+            name="businesses_booking_window_days_range",
         ),
     )
 
@@ -98,6 +110,11 @@ class BusinessUpdate(SQLModel):
     email: EmailStr | None = Field(default=None, max_length=EMAIL_MAX)
     phone_number: str | None = Field(default=None, max_length=PHONE_MAX)
     timezone: str | None = Field(default=None, max_length=TIMEZONE_MAX)
+    booking_window_days: int | None = Field(
+        default=None,
+        ge=0,
+        le=BOOKING_WINDOW_DAYS_MAX,
+    )
 
     @field_validator("timezone")
     @classmethod
@@ -106,7 +123,14 @@ class BusinessUpdate(SQLModel):
             return None
         return validate_timezone(value)
 
-    @field_validator("name", "business_type", "email", "phone_number", "timezone")
+    @field_validator(
+        "name",
+        "business_type",
+        "email",
+        "phone_number",
+        "timezone",
+        "booking_window_days",
+    )
     @classmethod
     def reject_null(cls, value):
         if value is None:

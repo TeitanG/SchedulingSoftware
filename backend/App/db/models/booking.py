@@ -13,6 +13,7 @@ class BookingBusinessPublic(SQLModel):
     phone_number: str
     currency: Currency
     slug: str
+    booking_window_days: int
 
 
 class BookingServicePublic(SQLModel):
