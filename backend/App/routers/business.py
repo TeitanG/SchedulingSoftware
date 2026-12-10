@@ -21,7 +21,7 @@ from App.dependencies.dependencies import (
 )
 
 router = APIRouter(
-    prefix="/business",
+    prefix="/businesses",
     tags=["Businesses"],
 )
 
