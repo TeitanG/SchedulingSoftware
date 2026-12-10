@@ -59,14 +59,48 @@ def compute_slots(
         starts_at = block_start
 
         while starts_at + length <= block_end:
-            if starts_at >= earliest:
+            ends_at = starts_at + length
+            count = 0
+
+            for appointment in appointments:
+                if (
+                    appointment.provider_id == block.provider_id
+                    and appointment.starts_at < ends_at
+                    and appointment.ends_at > starts_at
+                ):
+                    count += 1
+            if starts_at >= earliest and count < capacity:
                 slots.append(
                     Slot(
                         starts_at=starts_at,
-                        ends_at=starts_at + length,
+                        ends_at=ends_at,
                         provider_id=block.provider_id,
                     )
                 )
             starts_at = starts_at + step
 
-    return slots
+    appointments_per_provider: dict[uuid.UUID, int] = {}
+
+    for appointment in appointments:
+        current = appointments_per_provider.get(appointment.provider_id, 0)
+        appointments_per_provider[appointment.provider_id] = current + 1
+
+    best_by_start: dict[datetime, Slot] = {}
+
+    for slot in slots:
+        chosen = best_by_start.get(slot.starts_at)
+        if chosen is None:
+            best_by_start[slot.starts_at] = slot
+            continue
+        slot_rank = (
+            appointments_per_provider.get(slot.provider_id, 0),
+            slot.provider_id,
+        )
+        chosen_rank = (
+            appointments_per_provider.get(chosen.provider_id, 0),
+            chosen.provider_id,
+        )
+        if slot_rank < chosen_rank:
+            best_by_start[slot.starts_at] = slot
+
+    return [best_by_start[start] for start in sorted(best_by_start)]

@@ -21,7 +21,7 @@ dist/
 .vite/
 
 # --- Editores y sistema ---
-.vscode/*
+.vscode/
 .idea/
 .DS_Store
 Thumbs.db
