@@ -10,4 +10,5 @@ scalar-fastapi==1.9.1
 phonenumbers==9.0.42
 pwdlib[argon2]==0.4.2
 pyjwt==2.15.1
+tzdata==2026.6
 

@@ -26,7 +26,7 @@ from .provider_service import (
     ProviderServiceRepository,
     SQLProviderServiceRepository,
 )
-from .service_repository import (
+from .service import (
     ServiceRepository,
     SQLServiceRepository,
 )

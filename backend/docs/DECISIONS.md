@@ -1,6 +1,6 @@
 Decisiones de diseño
 
-    Decisiones vigentes del proyecto y su motivo. Cuando una decisión cambia, se reescribe en su forma actual y se borra lo que deja de aplicar; el historial de cambios queda en Git. Última actualización: 2026-12-06.
+    Decisiones vigentes del proyecto y su motivo. Cuando una decisión cambia, se reescribe en su forma actual y se borra lo que deja de aplicar; el historial de cambios queda en Git. Última actualización: 2026-12-09.
 
 Base de datos
 
@@ -98,9 +98,12 @@ Negocios
                 services.min_notice: anticipación mínima en minutos (5 min para un corte, 360 para preparar una carga). Por defecto 15; ≥ 0 (0 = se puede reservar para ya mismo).
                 businesses.booking_window_days: hasta cuántos días adelante se puede reservar. Por defecto 30; entre 0 y 365 (0 = solo hoy). Por negocio y no por servicio: hasta dónde abre su agenda es una decisión de todo el negocio. Fecha pasada o fuera de la ventana → 422.
                 Los límites van en Pydantic (Base y Update) y en CHECK, con los mismos valores. Las columnas llevan server_default, así que la migración rellena las filas existentes en un solo paso. Las constantes (SLOT_DEFAULT, MIN_NOTICE_DEFAULT, BOOKING_WINDOW_DAYS_DEFAULT / _MAX) viven en common.py; la migración lleva los valores fijos.
-            Profesional propuesto por hueco: entre los libres a esa hora, el que tiene menos citas ese día; si empatan, el de menor id (resultado estable). Con provider_id solo se calculan los de ese profesional.
+            Profesional propuesto por hueco: entre los libres a esa hora, el que tiene menos citas ese día; si empatan, el de menor id (resultado estable). Con provider_id solo se calculan los de ese profesional. Para el desempate solo cuentan las citas pending/confirmed (decidido 2026-12-09): es la misma lista que ya se trae para la capacidad (sin otra consulta) y una cita completada o cancelada ya no ocupa al profesional.
             Horas en la respuesta con la zona del negocio (ISO 8601 con offset, ej. 2026-12-05T09:00:00-05:00): es un instante exacto, y el frontend lo convierte a la zona del navegador del cliente. Recomendación para el frontend: mostrar la hora del negocio y, si el navegador está en otra zona, también la del cliente ("9:00 hora de Bogotá (15:00 tu hora)"), para que nadie llegue a la hora equivocada.
             Implementación: pocas consultas (disponibilidades y citas de los profesionales de ese día) y el cálculo en una función pura sin base de datos ni HTTP (App/service/slots.py), que será la primera en tener tests con pytest.
+                Cinco consultas en total (negocio, servicio, profesionales, disponibilidades, citas), sin importar cuántos profesionales o huecos haya: los repositorios traen los datos de todos los profesionales de una vez (in_) y la función cuenta en memoria. Se añaden métodos nuevos en vez de cambiar los existentes: list_active_providers está paginado (con limit, un negocio grande perdería profesionales en silencio) y list_active_by_member_and_day / count_overlapping son de un solo profesional o un solo hueco (una consulta por cada uno). Los existentes los siguen usando la ruta pública de profesionales y la creación de citas.
+                La función pura usa sus propios tipos (dataclasses), no los modelos de SQLModel ni BookingSlotPublic: no necesita nombres (solo ids) y el schema es el contrato con el frontend, que cambia por otros motivos. El servicio añade provider_name al construir la respuesta. El instante actual (now) entra como parámetro para que el resultado no dependa de cuándo se ejecuta.
+                AwareDatetime (Pydantic) donde un datetime entra de fuera (JSON del cliente) o se construye a mano (los huecos), para que un naive falle al validar en vez de llegar al cliente sin zona. En los datetimes que vienen de TIMESTAMPTZ o de utc_now() basta datetime (siempre vuelven aware); en las tablas no sirve (no validan al construirse).
             La duración del servicio sigue siendo fija: para servicios de duración variable (tintura de 2–4 h), el negocio pone la máxima o crea variantes.
 
 Autenticación y autorización

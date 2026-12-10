@@ -15,7 +15,7 @@ from App.repositories.business import SQLBusinessRepository
 from App.repositories.business_member import SQLBusinessMembersRepository
 from App.repositories.customer import SQLCustomerRepository
 from App.repositories.provider_service import SQLProviderServiceRepository
-from App.repositories.service_repository import SQLServiceRepository
+from App.repositories.service import SQLServiceRepository
 from App.repositories.user import SQLUserRepository
 from App.service.appointment import AppointmentService
 from App.service.appointment_history import AppointmentStatusHistoryService

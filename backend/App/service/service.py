@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 
 from App.db.models.service import Service, ServiceCreate, ServiceUpdate
 from App.repositories.business import BusinessRepository
-from App.repositories.service_repository import ServiceRepository
+from App.repositories.service import ServiceRepository
 from App.service.errors import conflict_message, response_404, response_409_inactive
 
 UNIQUE_MESSAGES = {

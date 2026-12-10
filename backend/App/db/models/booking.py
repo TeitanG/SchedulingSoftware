@@ -1,5 +1,6 @@
 import uuid
 
+from pydantic import AwareDatetime
 from sqlmodel import SQLModel
 
 from App.db.models.common import BusinessType, Currency
@@ -27,3 +28,10 @@ class BookingServicePublic(SQLModel):
 class BookingProviderPublic(SQLModel):
     id: uuid.UUID
     name: str
+
+
+class BookingSlotPublic(SQLModel):
+    starts_at: AwareDatetime
+    ends_at: AwareDatetime
+    provider_id: uuid.UUID
+    provider_name: str

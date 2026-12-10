@@ -5,7 +5,7 @@ from App.db.models.business import Business
 from App.db.models.service import Service
 from App.repositories.business import BusinessRepository
 from App.repositories.provider_service import ProviderServiceRepository
-from App.repositories.service_repository import ServiceRepository
+from App.repositories.service import ServiceRepository
 from App.service.errors import response_404
 
 
