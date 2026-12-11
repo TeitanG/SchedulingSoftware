@@ -52,6 +52,12 @@ class AvailabilityRepository(ABC):
     ) -> list[Availability]:
         pass
 
+    @abstractmethod
+    def list_active_by_members_and_day(
+        self, member_ids: list[uuid.UUID], day: DaysOfTheWeek
+    ) -> list[Availability]:
+        pass
+
 
 class SQLAvailabilityRepository(AvailabilityRepository):
     def __init__(self, session: Session):
@@ -127,9 +133,7 @@ class SQLAvailabilityRepository(AvailabilityRepository):
         day: DaysOfTheWeek,
     ) -> list[Availability]:
         statement = (
-            select(
-                Availability,
-            )
+            select(Availability)
             .where(
                 Availability.member_id == member_id,
                 Availability.day == day,
@@ -137,4 +141,15 @@ class SQLAvailabilityRepository(AvailabilityRepository):
             )
             .order_by(col(Availability.start_time), col(Availability.id))
         )
+        return list(self.session.exec(statement).all())
+
+    def list_active_by_members_and_day(
+        self, member_ids: list[uuid.UUID], day: DaysOfTheWeek
+    ) -> list[Availability]:
+        statement = select(Availability).where(
+            col(Availability.member_id).in_(member_ids),
+            Availability.day == day,
+            Availability.active,
+        )
+
         return list(self.session.exec(statement).all())

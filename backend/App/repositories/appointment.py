@@ -60,6 +60,12 @@ class AppointmentRepository(ABC):
     ) -> Appointment:
         pass
 
+    @abstractmethod
+    def list_active_by_providers_between(
+        self, provider_ids: list[uuid.UUID], *, day_start: datetime, day_end: datetime
+    ) -> list[Appointment]:
+        pass
+
 
 class SQLAppointmentRepository(AppointmentRepository):
     def __init__(self, session: Session):
@@ -169,3 +175,17 @@ class SQLAppointmentRepository(AppointmentRepository):
             raise
         self.session.refresh(appointment)
         return appointment
+
+    def list_active_by_providers_between(
+        self, provider_ids: list[uuid.UUID], *, day_start: datetime, day_end: datetime
+    ) -> list[Appointment]:
+        statement = select(Appointment).where(
+            col(Appointment.provider_id).in_(provider_ids),
+            col(Appointment.starts_at) < day_end,
+            col(Appointment.ends_at) > day_start,
+            col(Appointment.status).in_(
+                [AppointmentStatus.pending, AppointmentStatus.confirmed]
+            ),
+        )
+
+        return list(self.session.exec(statement).all())

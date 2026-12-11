@@ -39,6 +39,10 @@ class ProviderServiceRepository(ABC):
     ) -> list[tuple[uuid.UUID, str]]:
         pass
 
+    @abstractmethod
+    def list_all_providers(self, service_id: uuid.UUID) -> list[tuple[uuid.UUID, str]]:
+        pass
+
 
 class SQLProviderServiceRepository(ProviderServiceRepository):
     def __init__(self, session: Session):
@@ -95,4 +99,20 @@ class SQLProviderServiceRepository(ProviderServiceRepository):
             .offset(offset)
             .limit(limit)
         )
+        return list(self.session.exec(statement).all())
+
+    def list_all_providers(self, service_id: uuid.UUID) -> list[tuple[uuid.UUID, str]]:
+        statement = (
+            select(BusinessMembers.id, User.name)
+            .select_from(ProviderService)
+            .join(BusinessMembers, col(ProviderService.member_id) == BusinessMembers.id)
+            .join(User, col(BusinessMembers.user_id) == User.id)
+            .where(
+                ProviderService.service_id == service_id,
+                BusinessMembers.is_provider,
+                BusinessMembers.active,
+                (User.active),
+            )
+        )
+
         return list(self.session.exec(statement).all())
