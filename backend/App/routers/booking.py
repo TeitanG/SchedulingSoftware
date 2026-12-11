@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Query
@@ -7,6 +8,7 @@ from App.db.models.booking import (
     BookingBusinessPublic,
     BookingProviderPublic,
     BookingServicePublic,
+    BookingSlotPublic,
 )
 from App.db.models.business import Business
 from App.db.models.service import Service
@@ -42,4 +44,17 @@ def get_booking_providers(
 ) -> list[BookingProviderPublic]:
     return service.get_providers(
         slug=slug, service_id=service_id, limit=limit, offset=offset
+    )
+
+
+@router.get("/slots", response_model=list[BookingSlotPublic])
+def get_booking_slots(
+    service: BookingServiceDep,
+    slug: str,
+    service_id: uuid.UUID,
+    day: Annotated[date, Query(alias="date")],
+    provider_id: uuid.UUID | None = None,
+) -> list[BookingSlotPublic]:
+    return service.get_slots(
+        slug, service_id=service_id, day=day, provider_id=provider_id
     )

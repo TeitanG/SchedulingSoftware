@@ -33,12 +33,20 @@ from .errors import (
     response_409_inactive_owner,
     response_409_owner_admin,
     response_409_self_deactivation,
+    response_422,
 )
 from .permissions import (
     check_appointment_access,
 )
 from .service_provider import (
     ServiceProviderService,
+)
+from .slots import (
+    AvailabilityBlock,
+    BookedAppointment,
+    Slot,
+    compute_slots,
+    day_bounds,
 )
 from .user import (
     UserService,
