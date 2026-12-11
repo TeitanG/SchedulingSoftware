@@ -15,7 +15,7 @@ from App.dependencies.dependencies import (
 )
 
 router = APIRouter(
-    prefix="/business/{business_id}/services/{service_id}/providers",
+    prefix="/businesses/{business_id}/services/{service_id}/providers",
     tags=["Provider_service"],
     dependencies=[Depends(get_current_member)],
 )

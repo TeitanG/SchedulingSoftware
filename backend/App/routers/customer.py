@@ -12,7 +12,7 @@ from App.db.models.customer import (
 from App.dependencies.dependencies import CustomerServiceDep, get_current_member
 
 router = APIRouter(
-    prefix="/business/{business_id}/customers",
+    prefix="/businesses/{business_id}/customers",
     tags=["Customers"],
     dependencies=[Depends(get_current_member)],
 )

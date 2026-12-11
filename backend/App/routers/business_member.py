@@ -12,7 +12,7 @@ from App.db.models.business_members import (
 from App.dependencies.dependencies import AdminDep, BusinessMemberServiceDep, get_admin
 
 router = APIRouter(
-    prefix="/business/{business_id}/members",
+    prefix="/businesses/{business_id}/members",
     tags=["Business_members"],
     dependencies=[Depends(get_admin)],
 )
