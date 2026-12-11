@@ -170,6 +170,7 @@ Autenticación y autorización
 
     Cómo se aplica (dependencias, no middleware)
         Autenticación y autorización son dependencias de FastAPI, no middleware. Motivo: el middleware se ejecuta antes de elegir la ruta, así que no conoce business_id ni qué permiso pide cada endpoint (habría que mantener una tabla aparte de rutas y roles, fácil de desincronizar), afecta también a las rutas públicas y Scalar no sabe qué rutas piden token. El middleware queda para lo que vale igual en todas las peticiones (CORS, logs).
+        CORS sí es middleware (CORSMiddleware en main.py): vale igual para todas las rutas y debe responder el preflight OPTIONS antes de que exista ruta. Orígenes en CORS_ORIGINS (lista JSON en .env), por defecto [] (si falta la configuración no entra nadie). Nunca "*": con allow_credentials=True (cookie del refresh) el navegador no lo acepta y abriría la API a cualquier web. Solo GET/POST/PATCH/DELETE y las cabeceras Authorization y Content-Type. CORS solo lo aplica el navegador: no sustituye a la autenticación.
         Capa 1, autenticación: CurrentUserDep (get_current_user).
         Capa 2, autorización por negocio: dependencias que usan CurrentUserDep + business_id de la URL + require_member, y comprueban el rol (MemberDep, AdminDep, OwnerDep). Los roles son por negocio (business_members), nunca un rol global en users.
         Se aplican en el router cuando todas sus rutas comparten nivel y en el endpoint cuando una ruta pide más.

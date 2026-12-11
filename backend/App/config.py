@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 10
     algorithm: str
 
+    cors_origins: list[str] = []
+
 
 @lru_cache
 def get_settings() -> Settings:
