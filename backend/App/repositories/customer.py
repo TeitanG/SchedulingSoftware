@@ -26,6 +26,12 @@ class CustomerRepository(ABC):
     ) -> list[Customer]:
         pass
 
+    @abstractmethod
+    def get_by_user_and_business(
+        self, *, business_id: uuid.UUID, user_id: uuid.UUID
+    ) -> Customer | None:
+        pass
+
 
 class SQLCustomerRepository(CustomerRepository):
     def __init__(self, session: Session):
@@ -69,3 +75,12 @@ class SQLCustomerRepository(CustomerRepository):
             statement = statement.where(Customer.active == active)
 
         return list(self.session.exec(statement).all())
+
+    def get_by_user_and_business(
+        self, *, business_id: uuid.UUID, user_id: uuid.UUID
+    ) -> Customer | None:
+        statement = select(Customer).where(
+            Customer.business_id == business_id, Customer.user_id == user_id
+        )
+
+        return self.session.exec(statement).one_or_none()

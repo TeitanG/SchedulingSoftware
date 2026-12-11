@@ -82,3 +82,10 @@ def response_422(message: str):
     return HTTPException(
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail={"Error": message}
     )
+
+
+def response_409_consent():
+    return HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail={"Error": "Consent is mandatory to schedule"},
+    )

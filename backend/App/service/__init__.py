@@ -29,6 +29,7 @@ from .errors import (
     response_403,
     response_404,
     response_409_active_business_owner,
+    response_409_consent,
     response_409_inactive,
     response_409_inactive_owner,
     response_409_owner_admin,

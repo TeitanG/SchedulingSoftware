@@ -1,13 +1,21 @@
 import uuid
+from datetime import datetime, timedelta
 from typing import NoReturn
 
 from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 
+from App.db.models.common import utc_now
 from App.db.models.customer import Customer, CustomerCreate, CustomerUpdate
+from App.db.models.user import User
 from App.repositories.business import BusinessRepository
 from App.repositories.customer import CustomerRepository
-from App.service.errors import conflict_message, response_404, response_409_inactive
+from App.service.errors import (
+    conflict_message,
+    response_404,
+    response_409_consent,
+    response_409_inactive,
+)
 
 UNIQUE_MESSAGES = {
     "customers_business_email_unique": "A customer with that email already exists in this business",
@@ -16,6 +24,14 @@ UNIQUE_MESSAGES = {
 }
 
 CONSENT_VERSION = "2026-11-19"
+CONSENT_MAX_AGE = timedelta(days=548)
+
+
+def needs_consent(customer: Customer, now: datetime) -> bool:
+
+    enlapsed = now - customer.consent_at
+
+    return enlapsed >= CONSENT_MAX_AGE or customer.consent_version != CONSENT_VERSION
 
 
 class CustomerService:
@@ -103,4 +119,40 @@ class CustomerService:
 
         return self.repo.list_by_business(
             business_id, active=active, limit=limit, offset=offset
+        )
+
+    def get_or_create_customer(
+        self, *, business_id: uuid.UUID, user: User, consent: bool
+    ) -> Customer:
+
+        customer = self.repo.get_by_user_and_business(
+            business_id=business_id, user_id=user.id
+        )
+
+        if customer is not None and not customer.active:
+            raise response_409_inactive("Customer")
+
+        now = utc_now()
+
+        if customer is not None and not needs_consent(customer, now):
+            return customer
+
+        if not consent:
+            raise response_409_consent()
+
+        if customer is None:
+            customer = Customer(
+                name=user.name,
+                email=user.email.lower(),
+                user_id=user.id,
+                consent_version=CONSENT_VERSION,
+                business_id=business_id,
+            )
+            try:
+                return self.repo.add(customer)
+            except IntegrityError as error:
+                self._raise_if_conflict(error)
+
+        return self.repo.update(
+            customer, {"consent_version": CONSENT_VERSION, "consent_at": now}
         )
