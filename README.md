@@ -30,7 +30,7 @@ It is built with a real product in mind, so the focus is on **data integrity** a
 
 - **Businesses** with their own time zone (IANA) and currency (COP / USD).
 - **Authentication and authorization:** JWT login, passwords hashed with Argon2, and per-business roles (owner, admin, provider) plus a platform administrator. A person can belong to several businesses with different roles.
-- **Public booking links:** every business has a unique slug (`/book/{slug}`); customers can see the business, its active services and the providers of each service without an account.
+- **Public booking links:** every business has a unique slug (`/book/{slug}`); customers can see the business, its active services, the providers of each service and the free slots without an account, and book with one.
 - **Services** with duration, price, and concurrent-appointment capacity, offered by one or more providers.
 - **Weekly availability** per provider, in the business's local time, with no overlapping blocks.
 - **Per-business customers**, with or without a user account, including a record of personal-data consent.
@@ -48,7 +48,7 @@ It is built with a real product in mind, so the focus is on **data integrity** a
 | Validation rules drifting out of sync | Each rule lives in two layers that state the same thing: PostgreSQL constraints (`CHECK`, `UNIQUE`, `NOT NULL`) as a safety net, and Pydantic to return a clear `422` message. |
 | Unhelpful uniqueness errors | `UNIQUE` violations are mapped to `409` by constraint name; any other integrity violation is not hidden, so missing validations surface immediately. |
 | Records with history that must never be lost | Soft deletes (`active`) and `ON DELETE RESTRICT` foreign keys. |
-| One business's resources reachable from another | Nested routes (`/business/{business_id}/…`) and an ownership check on every operation: a resource from another business returns `404`, exactly like a non-existent one. |
+| One business's resources reachable from another | Nested routes (`/businesses/{business_id}/…`) and an ownership check on every operation: a resource from another business returns `404`, exactly like a non-existent one. |
 | Knowing which businesses exist | Authorization is per business: a non-member gets `404` (same as a non-existent business), a member without the required role gets `403`. Implemented as FastAPI dependencies, not middleware, so each route declares its own permission. |
 | Leaking internal data on public pages | Public booking routes use their own response schemas (no emails, ids or internal flags) and treat an inactive business exactly like a non-existent one. |
 | Guessable identifiers | UUID primary keys; the readable booking code is a separate field generated with `secrets`. |
@@ -135,16 +135,16 @@ Interactive documentation (OpenAPI) is available at `/scalar` once the applicati
 |---|---|---|
 | Auth | `/auth` | login (JWT access token), current user |
 | Users | `/users` | register (public), list, get, update, activate / deactivate (platform) |
-| Businesses | `/business` | create (creator becomes owner), list (platform), get, update, change slug (owner), activate / deactivate (platform) |
-| Members | `/business/{business_id}/members` | create, list, get, update |
-| Services | `/business/{business_id}/services` | create, list, get, update |
-| Service providers | `/business/{business_id}/services/{service_id}/providers` | add, list, remove |
-| Availability | `/business/{business_id}/members/{member_id}/availabilities` | create, list, get, update |
-| Customers | `/business/{business_id}/customers` | create, list, get, update |
-| Appointments | `/business/{business_id}/appointments` | create, list (filter by status), get, change status, edit notes, history |
-| Public booking | `/book/{slug}` | business, active services, providers of a service (no authentication) |
+| Businesses | `/businesses` | create (creator becomes owner), list (platform), get, update, change slug (owner), activate / deactivate (platform) |
+| Members | `/businesses/{business_id}/members` | create, list, get, update |
+| Services | `/businesses/{business_id}/services` | create, list, get, update |
+| Service providers | `/businesses/{business_id}/services/{service_id}/providers` | add, list, remove |
+| Availability | `/businesses/{business_id}/members/{member_id}/availabilities` | create, list, get, update |
+| Customers | `/businesses/{business_id}/customers` | create, list, get, update |
+| Appointments | `/businesses/{business_id}/appointments` | create, list (filter by status), get, change status, edit notes, history |
+| Public booking | `/book/{slug}` | business, active services, providers of a service, free slots (no authentication); `POST /appointments` books with an account (token required) |
 
-Every route except registration, login and `/book/...` requires an `Authorization: Bearer <token>` header. Management routes under `/business/{business_id}/...` also require being an active member of that business, with the role each operation needs.
+Every route except registration, login and the read-only `/book/...` routes requires an `Authorization: Bearer <token>` header. Management routes under `/businesses/{business_id}/...` also require being an active member of that business, with the role each operation needs.
 
 **Conventions:**
 
@@ -163,7 +163,7 @@ Every route except registration, login and `/book/...` requires an `Authorizatio
 ### Example: booking an appointment
 
 ```http
-POST /business/{business_id}/appointments/
+POST /businesses/{business_id}/appointments/
 Content-Type: application/json
 
 {
@@ -267,7 +267,8 @@ alembic check           # verify that models and database schema match
 - [x] Appointments: validated booking, statuses, and history
 - [x] Authentication (JWT) and per-business role authorization on every endpoint
 - [x] Public booking links: business, services and providers by slug
-- [ ] Available slots with a suggested provider, and public booking
+- [x] Available slots with a suggested provider, and public booking with an account
+- [ ] Public booking without an account (verified email)
 - [ ] Email verification and notifications
 - [ ] Refresh tokens, login rate limiting and audit log
 - [ ] Several businesses per owner (additional ones created by support)

@@ -89,3 +89,31 @@ def response_409_consent():
         status_code=status.HTTP_409_CONFLICT,
         detail={"Error": "Consent is mandatory to schedule"},
     )
+
+
+def response_409_slot():
+    return HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail={"Error": "This time is not available"},
+    )
+
+
+def response_409_start_time():
+    return HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail={"Error": "Start time must be before end time"},
+    )
+
+
+def response_409_overlapping():
+    return HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail={"Error": "No capacity available"},
+    )
+
+
+def response_409_is_provider():
+    return HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail={"Error": "The role is not provider"},
+    )

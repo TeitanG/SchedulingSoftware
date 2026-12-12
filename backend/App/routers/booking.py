@@ -2,9 +2,11 @@ import uuid
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, status
 
 from App.db.models.booking import (
+    BookingAppointmentCreate,
+    BookingAppointmentPublic,
     BookingBusinessPublic,
     BookingProviderPublic,
     BookingServicePublic,
@@ -12,7 +14,7 @@ from App.db.models.booking import (
 )
 from App.db.models.business import Business
 from App.db.models.service import Service
-from App.dependencies.dependencies import BookingServiceDep
+from App.dependencies.dependencies import BookingServiceDep, CurrentUserDep
 
 router = APIRouter(prefix="/book/{slug}", tags=["Booking"])
 
@@ -58,3 +60,17 @@ def get_booking_slots(
     return service.get_slots(
         slug, service_id=service_id, day=day, provider_id=provider_id
     )
+
+
+@router.post(
+    "/appointments",
+    response_model=BookingAppointmentPublic,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_booking_appointment(
+    service: BookingServiceDep,
+    slug: str,
+    user: CurrentUserDep,
+    data: BookingAppointmentCreate,
+) -> BookingAppointmentPublic:
+    return service.create_appointment(slug, user, data)

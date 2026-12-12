@@ -68,6 +68,7 @@ from .common import (
     normalize_slug,
     utc_now,
     validate_timezone,
+    validate_year_range,
 )
 from .customer import (
     Customer,

@@ -1,4 +1,5 @@
 import re
+import secrets
 from datetime import UTC, datetime
 from enum import Enum
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -24,6 +25,9 @@ SLOT_DEFAULT = 15
 MIN_NOTICE_DEFAULT = 15
 BOOKING_WINDOW_DAYS_DEFAULT = 30
 BOOKING_WINDOW_DAYS_MAX = 365
+MIN_YEAR = 2010
+MAX_YEAR = 2100
+BOOKING_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
 
 def utc_now() -> datetime:
@@ -74,6 +78,17 @@ def normalize_slug(value: object) -> object:
             "Slug can only contain lowercase letters, numbers and single hyphens"
         )
     return value
+
+
+def validate_year_range(value: datetime) -> datetime:
+    if not MIN_YEAR <= value.year <= MAX_YEAR:
+        raise ValueError("Date is out of range")
+    return value
+
+
+def generate_booking_code() -> str:
+    chars = "".join(secrets.choice(BOOKING_CODE_ALPHABET) for _ in range(6))
+    return f"{chars[:3]}-{chars[3:]}"
 
 
 class AppointmentStatus(str, Enum):

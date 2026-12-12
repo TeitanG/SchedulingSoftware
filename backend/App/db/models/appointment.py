@@ -11,6 +11,7 @@ from .common import (
     AppointmentStatus,
     empty_to_none,
     utc_now,
+    validate_year_range,
 )
 
 
@@ -57,6 +58,11 @@ class AppointmentCreate(AppointmentBase):
     @classmethod
     def check_note(cls, value: str | None) -> str | None:
         return empty_to_none(value)
+
+    @field_validator("starts_at")
+    @classmethod
+    def check_starts_at(cls, value: datetime) -> datetime:
+        return validate_year_range(value)
 
 
 class AppointmentPublic(AppointmentBase):

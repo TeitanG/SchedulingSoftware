@@ -32,8 +32,12 @@ from .errors import (
     response_409_consent,
     response_409_inactive,
     response_409_inactive_owner,
+    response_409_is_provider,
+    response_409_overlapping,
     response_409_owner_admin,
     response_409_self_deactivation,
+    response_409_slot,
+    response_409_start_time,
     response_422,
 )
 from .permissions import (

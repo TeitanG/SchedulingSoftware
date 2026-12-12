@@ -1,17 +1,41 @@
 import uuid
 from datetime import date, datetime, timedelta
+from typing import NoReturn
 from zoneinfo import ZoneInfo
 
-from App.db.models.booking import BookingProviderPublic, BookingSlotPublic
+from fastapi import HTTPException, status
+from sqlalchemy.exc import IntegrityError
+
+from App.db.models.appointment import Appointment
+from App.db.models.appointment_status_history import AppointmentStatusHistory
+from App.db.models.booking import (
+    BookingAppointmentCreate,
+    BookingAppointmentPublic,
+    BookingProviderPublic,
+    BookingSlotPublic,
+)
 from App.db.models.business import Business
-from App.db.models.common import DaysOfTheWeek
+from App.db.models.common import AppointmentStatus, DaysOfTheWeek, generate_booking_code
 from App.db.models.service import Service
+from App.db.models.user import User
 from App.repositories.appointment import AppointmentRepository
 from App.repositories.availability import AvailabilityRepository
 from App.repositories.business import BusinessRepository
+from App.repositories.business_member import BusinessMemberRepository
 from App.repositories.provider_service import ProviderServiceRepository
 from App.repositories.service import ServiceRepository
-from App.service.errors import response_404, response_422
+from App.service.appointment import UNIQUE_MESSAGES
+from App.service.customer import CustomerService
+from App.service.errors import (
+    conflict_message,
+    response_404,
+    response_409_inactive,
+    response_409_is_provider,
+    response_409_overlapping,
+    response_409_slot,
+    response_409_start_time,
+    response_422,
+)
 from App.service.slots import (
     AvailabilityBlock,
     BookedAppointment,
@@ -28,12 +52,24 @@ class BookingService:
         provider_repo: ProviderServiceRepository,
         availability_repo: AvailabilityRepository,
         appointment_repo: AppointmentRepository,
+        customer_service: CustomerService,
+        business_member_repo: BusinessMemberRepository,
     ):
         self.business_repo = business_repo
         self.service_repo = service_repo
         self.provider_repo = provider_repo
         self.availability_repo = availability_repo
         self.appointment_repo = appointment_repo
+        self.customer_service = customer_service
+        self.business_member_repo = business_member_repo
+
+    def _raise_if_conflict(self, error: IntegrityError) -> NoReturn:
+        message = conflict_message(error, UNIQUE_MESSAGES)
+        if message is None:
+            raise error
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail={"Error": message}
+        )
 
     def get_business(self, slug: str) -> Business:
         business = self.business_repo.get_by_slug(slug.lower())
@@ -166,3 +202,78 @@ class BookingService:
             )
             for slot in slots
         ]
+
+    def create_appointment(
+        self, slug: str, user: User, data: BookingAppointmentCreate
+    ) -> BookingAppointmentPublic:
+
+        business, service = self._get_active_service(slug, data.service_id)
+
+        local_start = data.starts_at.astimezone(ZoneInfo(business.timezone))
+
+        day = local_start.date()
+
+        slots = self.get_slots(
+            slug, service_id=service.id, day=day, provider_id=data.provider_id
+        )
+
+        slot = next((s for s in slots if s.starts_at == data.starts_at), None)
+
+        if slot is None:
+            raise response_409_slot()
+
+        customer = self.customer_service.get_or_create_customer(
+            business_id=business.id, user=user, consent=data.consent
+        )
+
+        blocked_provider = self.business_member_repo.lock_provider(data.provider_id)
+
+        if not blocked_provider or blocked_provider.business_id != business.id:
+            raise response_404("Provider")
+
+        if not blocked_provider.active:
+            raise response_409_inactive("Provider")
+
+        if not blocked_provider.is_provider:
+            raise response_409_is_provider()
+
+        ends_at = data.starts_at + timedelta(minutes=service.duration)
+
+        if ends_at <= data.starts_at:
+            raise response_409_start_time()
+
+        overlapping = self.appointment_repo.count_overlapping(
+            data.provider_id, starts_at=data.starts_at, ends_at=ends_at
+        )
+
+        if overlapping >= service.capacity:
+            raise response_409_overlapping()
+
+        appointment = Appointment(
+            **data.model_dump(exclude={"consent"}),
+            ends_at=ends_at,
+            booking_code=generate_booking_code(),
+            client_id=customer.id,
+        )
+
+        history = AppointmentStatusHistory(
+            appointment_id=appointment.id,
+            old_status=None,
+            new_status=AppointmentStatus.pending,
+            changed_by=user.id,
+        )
+
+        try:
+            appointment = self.appointment_repo.add_with_history(appointment, history)
+        except IntegrityError as error:
+            self._raise_if_conflict(error)
+
+        return BookingAppointmentPublic(
+            booking_code=appointment.booking_code,
+            starts_at=slot.starts_at,
+            ends_at=slot.ends_at,
+            provider_name=slot.provider_name,
+            service_name=service.name,
+            status=appointment.status,
+            notes=appointment.notes,
+        )

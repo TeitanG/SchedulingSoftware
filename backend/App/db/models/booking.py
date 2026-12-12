@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 
 from pydantic import AwareDatetime, Field, field_validator
 from sqlmodel import SQLModel
@@ -9,6 +10,7 @@ from App.db.models.common import (
     BusinessType,
     Currency,
     empty_to_none,
+    validate_year_range,
 )
 
 
@@ -54,6 +56,11 @@ class BookingAppointmentCreate(SQLModel):
     @classmethod
     def check_note(cls, value: str | None) -> str | None:
         return empty_to_none(value)
+
+    @field_validator("starts_at")
+    @classmethod
+    def check_starts_at(cls, value: datetime) -> datetime:
+        return validate_year_range(value)
 
 
 class BookingAppointmentPublic(SQLModel):

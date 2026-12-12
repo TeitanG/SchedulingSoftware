@@ -1,4 +1,3 @@
-import secrets
 import uuid
 from datetime import timedelta
 from typing import NoReturn
@@ -15,7 +14,12 @@ from App.db.models.appointment import (
 )
 from App.db.models.appointment_status_history import AppointmentStatusHistory
 from App.db.models.business_members import BusinessMembers
-from App.db.models.common import WEEKDAYS, AppointmentStatus, utc_now
+from App.db.models.common import (
+    WEEKDAYS,
+    AppointmentStatus,
+    generate_booking_code,
+    utc_now,
+)
 from App.repositories.appointment import AppointmentRepository
 from App.repositories.availability import AvailabilityRepository
 from App.repositories.business import BusinessRepository
@@ -27,20 +31,15 @@ from App.service.errors import (
     conflict_message,
     response_404,
     response_409_inactive,
+    response_409_is_provider,
+    response_409_overlapping,
+    response_409_start_time,
 )
 from App.service.permissions import check_appointment_access
 
 UNIQUE_MESSAGES = {
     "appointments_booking_code_unique": "Could not generate the booking code, try again",
 }
-
-BOOKING_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
-
-
-def generate_booking_code():
-    chars = "".join(secrets.choice(BOOKING_CODE_ALPHABET) for _ in range(6))
-    return f"{chars[:3]}-{chars[3:]}"
-
 
 ALLOWED_TRANSITIONS: dict[AppointmentStatus, set[AppointmentStatus]] = {
     AppointmentStatus.pending: {
@@ -59,21 +58,21 @@ ALLOWED_TRANSITIONS: dict[AppointmentStatus, set[AppointmentStatus]] = {
 class AppointmentService:
     def __init__(
         self,
-        appointments: AppointmentRepository,
-        members: BusinessMemberRepository,
-        services: ServiceRepository,
-        providers_services: ProviderServiceRepository,
-        availabilities: AvailabilityRepository,
-        business: BusinessRepository,
-        customers: CustomerRepository,
+        appointments_repo: AppointmentRepository,
+        members_repo: BusinessMemberRepository,
+        services_repo: ServiceRepository,
+        providers_services_repo: ProviderServiceRepository,
+        availabilities_repo: AvailabilityRepository,
+        business_repo: BusinessRepository,
+        customers_repo: CustomerRepository,
     ):
-        self.repo = appointments
-        self.members = members
-        self.services = services
-        self.providers_services = providers_services
-        self.availabilities = availabilities
-        self.business = business
-        self.customers = customers
+        self.repo = appointments_repo
+        self.members_repo = members_repo
+        self.services_repo = services_repo
+        self.providers_services_repo = providers_services_repo
+        self.availabilities_repo = availabilities_repo
+        self.business_repo = business_repo
+        self.customers_repo = customers_repo
 
     def _raise_if_conflict(self, error: IntegrityError) -> NoReturn:
         message = conflict_message(error, UNIQUE_MESSAGES)
@@ -86,7 +85,7 @@ class AppointmentService:
     def create(
         self, business_id: uuid.UUID, data: AppointmentCreate, member: BusinessMembers
     ) -> Appointment:
-        business = self.business.get(business_id)
+        business = self.business_repo.get(business_id)
 
         if not business:
             raise response_404("Business")
@@ -96,21 +95,18 @@ class AppointmentService:
 
         check_appointment_access(member=member, provider_id=data.provider_id)
 
-        blocked_provider = self.members.lock_provider(data.provider_id)
+        blocked_provider = self.members_repo.lock_provider(data.provider_id)
 
         if not blocked_provider or blocked_provider.business_id != business_id:
             raise response_404("Provider")
 
         if not blocked_provider.is_provider:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail={"Error": "The role is not provider"},
-            )
+            raise response_409_is_provider()
 
         if not blocked_provider.active:
             raise response_409_inactive("Provider")
 
-        service = self.services.get(data.service_id)
+        service = self.services_repo.get(data.service_id)
 
         if not service or service.business_id != business_id:
             raise response_404("Service")
@@ -118,7 +114,7 @@ class AppointmentService:
         if not service.active:
             raise response_409_inactive("Service")
 
-        provider_service = self.providers_services.get(
+        provider_service = self.providers_services_repo.get(
             member_id=blocked_provider.id, service_id=service.id
         )
 
@@ -128,7 +124,7 @@ class AppointmentService:
                 detail={"Error": "The Provider does not have this service"},
             )
 
-        client = self.customers.get(data.client_id)
+        client = self.customers_repo.get(data.client_id)
 
         if not client or client.business_id != business_id:
             raise response_404("Client")
@@ -139,10 +135,7 @@ class AppointmentService:
         ends_at = data.starts_at + timedelta(minutes=service.duration)
 
         if ends_at <= data.starts_at:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail={"Error": "Start time must be before end time"},
-            )
+            raise response_409_start_time()
 
         tz = ZoneInfo(business.timezone)
         local_start = data.starts_at.astimezone(tz)
@@ -164,7 +157,7 @@ class AppointmentService:
         start_time = local_start.time()
         end_time = local_end.time()
 
-        blocks = self.availabilities.list_active_by_member_and_day(
+        blocks = self.availabilities_repo.list_active_by_member_and_day(
             member_id=blocked_provider.id,
             day=local_day,
         )
@@ -182,10 +175,8 @@ class AppointmentService:
         )
 
         if overlapping >= service.capacity:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail={"Error": "No capacity available"},
-            )
+            raise response_409_overlapping()
+
         appointment = Appointment(
             **data.model_dump(), ends_at=ends_at, booking_code=generate_booking_code()
         )
@@ -224,7 +215,7 @@ class AppointmentService:
         limit: int = 50,
         offset: int = 0,
     ) -> list[Appointment]:
-        business = self.business.get(business_id)
+        business = self.business_repo.get(business_id)
 
         if business is None:
             raise response_404("Business")

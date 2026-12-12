@@ -232,6 +232,8 @@ def get_booking_service(session: SessionDep) -> BookingService:
         SQLProviderServiceRepository(session),
         SQLAvailabilityRepository(session),
         SQLAppointmentRepository(session),
+        get_customer_service(session),
+        SQLBusinessMembersRepository(session),
     )
 
 
