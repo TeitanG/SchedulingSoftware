@@ -1,10 +1,10 @@
 Contexto del proyecto: SchedulingSoftware (backend)
 
-    Documento para retomar el trabajo en una conversación nueva o para que alguien nuevo entienda el proyecto. Última actualización: 2026-12-12. Las decisiones de diseño y su motivo están en docs/DECISIONS.md.
+    Documento para retomar el trabajo en una conversación nueva o para que alguien nuevo entienda el proyecto. Última actualización: 2026-12-14. Las decisiones de diseño y su motivo están en docs/DECISIONS.md.
 
 1. Qué es
 
-Software de agendamiento de citas (negocios, proveedores, servicios, horarios y citas). Es un proyecto de aprendizaje con objetivo de convertirse en producto (modelo de negocio: licencia vitalicia + cuota de mantenimiento). El backend se migró de MongoDB a PostgreSQL. El frontend (React + TypeScript + Vite) todavía no se ha empezado.
+Software de agendamiento de citas (negocios, proveedores, servicios, horarios y citas). Es un proyecto de aprendizaje con objetivo de convertirse en producto (modelo de negocio: licencia vitalicia + cuota de mantenimiento). El backend se migró de MongoDB a PostgreSQL. El frontend (React + TypeScript + Vite) está empezando por la página de reserva: en frontend/ la ruta /book/:slug ya muestra el negocio, sus servicios con precio y los profesionales del servicio elegido; falta elegir día y hora, el login y confirmar. Pausa del 2026-12-14: el frontend está sin commitear y lo siguiente es getSlots (ver "Retomar aquí" en TODO.md).
 2. Stack y versiones
 Pieza	Versión / detalle
 Python	3.13 (venv en backend/venv)
@@ -46,6 +46,16 @@ backend/
     ├── service/                      ← lógica de negocio, un archivo por entidad + auth.py + errors.py + permissions.py
     ├── dependencies/dependencies.py  ← SessionDep, los <X>ServiceDep, CurrentUserDep, PlatformAdminDep, SelfDep / SelfOrPlatformAdminDep y MemberDep / AdminDep / OwnerDep / ProviderOrAdminDep
     └── routers/                      ← un router por entidad + auth.py; __init__.py decide cuáles se incluyen
+
+frontend/                             ← React 19 + TypeScript + Vite + ESLint
+├── vite.config.ts                    ← puerto 5173 fijo (strictPort): es el único origen que permite CORS
+├── .env                              ← VITE_API_URL (plantilla en .env.example; no es secreto: acaba en el navegador)
+└── src/                              ← main.tsx (arranque + BrowserRouter), App.tsx (rutas), index.css
+    ├── types/booking.ts              ← tipos copiados a mano de los schemas Booking...Public
+    ├── api/booking.ts                ← todas las llamadas a la API
+    ├── pages/                        ← una página por URL (BookingPage: /book/:slug)
+    ├── components/                   ← piezas de una página (ServiceList, ProviderList)
+    └── utils/formatPrice.ts          ← precio con Intl.NumberFormat (COP sin decimales, USD en centavos)
 
 Ya no quedan archivos de Mongo.
 4. El patrón de cada entidad
@@ -120,14 +130,14 @@ Hecho:
     Miembros (hecho y probado, 2026-12-01): router con get_admin (las 4 rutas piden al menos admin); POST y PATCH reciben el actor (AdminDep) y el servicio decide: crear un admin → solo el propietario; PATCH de un no propietario → 403 si el destino es admin (incluidos él mismo y el propietario) o si los cambios traen is_admin. Las comprobaciones de negocio inexistente / inactivo se quitaron del servicio (ya las hace require_member). En update, las reglas del propietario (409) van antes que la regla genérica del rol (422): la más específica primero.
     Usuarios (hecho y probado, 2026-12-01): POST /users público (active ya no está en UserCreate ni en UserUpdate, solo en User y UserPublic); GET /users → plataforma; GET /users/{id} → get_self_or_platform_admin; PATCH /users/{id} (nombre, email) → get_self (la plataforma tampoco edita perfiles ajenos); PATCH /users/{id}/active → plataforma (UserUpdateActive + set_active). get_self y get_self_or_platform_admin comparan URL con token sin consultar la BD: dan 403 igual a ids existentes e inexistentes.
 
-Siguiente (orden acordado el 2026-12-01):
+Siguiente (orden acordado el 2026-12-01; cambiado el 2026-12-14: la página de reserva del frontend va antes que las notificaciones):
 
     1. (Hecho, 2026-12-01) users.last_login_at (primera pieza de "Cuentas inactivas" en DECISIONS.md): migración c26725356c67 (downgrade protegido) + AuthService.login la actualiza solo en un login correcto. Falta hacerlo también en el refresh cuando exista.
     2. (Hecho, 2026-12-01) Reglas 409 al desactivar usuarios: nadie se desactiva a sí mismo, ni al último administrador de la plataforma, ni al propietario de un negocio activo.
     3. Rutas de reserva (diseño decidido el 2026-12-01; ver "Rutas de reserva" en DECISIONS.md y el plan detallado en TODO.md). Resumen: link /book/{slug} (slug único, solo lo cambia el propietario, sin redirección); mirar es público; reservar con cuenta o sin cuenta (nombre, apellido, email verificado por código al abrir el link; V1 solo email); el sistema propone el profesional más cercano disponible (desempate: menos citas ese día) y el cliente lo confirma; datos de clientes se guardan y solo se anonimizan a petición. Orden: slug → rutas públicas de lectura → huecos libres → POST con cuenta → reserva sin cuenta (tras el paso 4) → customers.last_name.
        Slug terminado y probado (2026-12-03, 24/24): businesses.slug (normalize_slug en common.py, CHECK businesses_slug_format, único businesses_slug_unique), migración 49182dd8db94 (tres pasos; downgrade protegido si hay slugs personalizados), POST /businesses lo recibe, PATCH /businesses/{business_id}/slug solo propietario (get_owner), mismo slug → 200 (idempotente), ocupado → 409. Commit eba98a1.
        Rutas públicas de lectura terminadas y probadas (2026-12-03, 38 pruebas contra la API): router /book sin autenticación, BookingService y schemas Booking...Public en App/db/models/booking.py. GET /book/{slug} (slug con lower(), inexistente o inactivo → mismo 404), GET /book/{slug}/services (solo activos, paginado) y GET /book/{slug}/services/{service_id}/providers (JOIN provider_services → business_members → users; solo proveedores activos con usuario activo; servicio inexistente, inactivo o de otro negocio → mismo 404). Router con prefix /book/{slug}; la ruta del negocio es "" (no "/", que añade barra final y provoca un 307). 
-       Huecos libres (terminado 2026-12-10): migración 2f16dcb24a57 aplicada (services.slot_interval > 0, services.min_notice ≥ 0, businesses.booking_window_days 0–365, con server_default, CHECK y downgrade protegido; commit 4eff83d). booking_window_days sale también en BookingBusinessPublic. 2026-12-09: schema BookingSlotPublic terminado (starts_at / ends_at con AwareDatetime), dataclasses AvailabilityBlock / BookedAppointment / Slot, day_bounds y compute_slots terminada en App/service/slots.py (genera candidatos por bloque, aplica anticipación mínima y capacidad, y devuelve un hueco por hora con el profesional de menos citas ese día; empate → menor id; ordenado). 2026-12-10: 20 tests con pytest en backend/tests/test_slots.py (python -m pytest desde backend/). Paso 4 hecho: list_all_providers (ProviderServiceRepository), list_active_by_members_and_day (AvailabilityRepository) y list_active_by_providers_between (AppointmentRepository), probados contra la BD. BookingService.get_slots y la ruta GET /book/{slug}/slots hechos y probados (2026-12-10; 5 consultas). Pruebas contra la API terminadas (2026-12-10; cita de prueba GBT-JUR el 14-dic en business-c0e6976f). Huecos libres terminado y subido (commit c27ea08, push a origin/main). CORS configurado (2026-12-10; orígenes en CORS_ORIGINS del .env). POST /book/{slug}/appointments con cuenta terminado y probado (2026-12-12; BookingService.create_appointment, también con dos clientes a la vez). Sigue: notificaciones y verificación de email. Límites y reglas en DECISIONS.md → "Huecos libres".
+       Huecos libres (terminado 2026-12-10): migración 2f16dcb24a57 aplicada (services.slot_interval > 0, services.min_notice ≥ 0, businesses.booking_window_days 0–365, con server_default, CHECK y downgrade protegido; commit 4eff83d). booking_window_days sale también en BookingBusinessPublic. 2026-12-09: schema BookingSlotPublic terminado (starts_at / ends_at con AwareDatetime), dataclasses AvailabilityBlock / BookedAppointment / Slot, day_bounds y compute_slots terminada en App/service/slots.py (genera candidatos por bloque, aplica anticipación mínima y capacidad, y devuelve un hueco por hora con el profesional de menos citas ese día; empate → menor id; ordenado). 2026-12-10: 20 tests con pytest en backend/tests/test_slots.py (python -m pytest desde backend/). Paso 4 hecho: list_all_providers (ProviderServiceRepository), list_active_by_members_and_day (AvailabilityRepository) y list_active_by_providers_between (AppointmentRepository), probados contra la BD. BookingService.get_slots y la ruta GET /book/{slug}/slots hechos y probados (2026-12-10; 5 consultas). Pruebas contra la API terminadas (2026-12-10; cita de prueba GBT-JUR el 14-dic en business-c0e6976f). Huecos libres terminado y subido (commit c27ea08, push a origin/main). CORS configurado (2026-12-10; orígenes en CORS_ORIGINS del .env). POST /book/{slug}/appointments con cuenta terminado y probado (2026-12-12; BookingService.create_appointment, también con dos clientes a la vez). Sigue: página de reserva /book/:slug en el frontend (TODO.md 1.1) y, después, notificaciones y verificación de email. Límites y reglas en DECISIONS.md → "Huecos libres".
        Commit d6752db (2026-12-03): reglas 409 de set_active, arreglos de la migración e125a09dbcbd y de UNIQUE_MESSAGES y los docs. Incluye también el modelo del slug a medio hacer (sin migración todavía): hasta el commit de la migración, ese commit no arranca contra la BD.
     4. Notificaciones y verificación de email (con ella, la comprobación en POST /businesses).
     Varios negocios por propietario (decidido 2026-12-03, ver DECISIONS.md): el primero por autoservicio; los adicionales solo vía soporte (plataforma) tras verificar la identidad. Se hace después del slug: quitar el índice business_members_one_business_per_owner, regla 409 en el servicio y ruta de la plataforma.
@@ -143,7 +153,7 @@ El detalle de cada paso está en la lista personal de pendientes (docs/TODO.md, 
     Tests con pytest: hechos los de compute_slots (tests/test_slots.py) y needs_consent (tests/test_customer.py); faltan los de servicios y rutas.
     Restricción de solapamiento de disponibilidades a nivel de base de datos (opcional, avanzado).
     Pagos (licencia + mantenimiento): tablas futuras, no afectan al esquema actual.
-    Frontend (React + TypeScript + Vite): todavía no empezado.
+    Frontend: después de la página de reserva (en curso), el panel del negocio, que necesita antes el refresh token.
 
 8. Comandos del día a día
 
@@ -166,6 +176,13 @@ alembic revision --autogenerate -m "mensaje"   # revisar SIEMPRE el archivo gene
 alembic upgrade head
 pyright App
 ruff check App
+
+Frontend (desde frontend/):
+
+npm install                      # solo la primera vez
+npm run dev                      # http://localhost:5173 (no comprueba los tipos)
+npm run lint
+npm run build                    # comprueba los tipos y genera dist/
 
 En psql: \dt, \d tabla, \dT, \x, \q. Las consultas SQL terminan en ;.
 9. Errores que ya nos pasaron (lista de revisión)

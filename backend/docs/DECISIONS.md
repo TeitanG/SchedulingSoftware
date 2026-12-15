@@ -1,6 +1,6 @@
 Decisiones de diseño
 
-    Decisiones vigentes del proyecto y su motivo. Cuando una decisión cambia, se reescribe en su forma actual y se borra lo que deja de aplicar; el historial de cambios queda en Git. Última actualización: 2026-12-12.
+    Decisiones vigentes del proyecto y su motivo. Cuando una decisión cambia, se reescribe en su forma actual y se borra lo que deja de aplicar; el historial de cambios queda en Git. Última actualización: 2026-12-14.
 
 Base de datos
 
@@ -30,7 +30,7 @@ Modelo de dominio
     Un servicio lo pueden ofrecer varios proveedores → tabla provider_services con clave primaria compuesta (member_id, service_id).
     Capacidad en el servicio, no en el horario.
     Moneda en el negocio (COP / USD), no en el servicio: un negocio cobra en una sola moneda. No se puede cambiar con PATCH (cambiaría el significado de todos los precios).
-    Precio en INTEGER en la unidad mínima de la moneda (nunca float). No hay servicios gratuitos: price_amount > 0 en Pydantic (gt=0) y en Postgres (CHECK services_price_positive).
+    Precio en INTEGER (nunca float), en la unidad más pequeña que se usa en la práctica: COP en pesos enteros (20000 = 20.000 pesos, sin centavos) y USD en centavos (2000 = 20 dólares). Aclarado el 2026-12-14: el frontend divide entre 100 solo en USD. No hay servicios gratuitos: price_amount > 0 en Pydantic (gt=0) y en Postgres (CHECK services_price_positive).
     Zona horaria por negocio (nombre IANA, por defecto America/Bogota), lista para negocios en EE. UU. (varias zonas y horario de verano). Con las locaciones pasará a la sede.
     Disponibilidad = hora de reloj local (TIME, una fila por bloque y día). Cita = instante (TIMESTAMPTZ, UTC). Para validar, convertir la cita a la zona del negocio.
     Duración del servicio en minutos (duration).
@@ -232,6 +232,7 @@ Herramientas y entorno
     PostgreSQL 17 en Docker, puerto local 5433.
     Configuración con pydantic-settings: la app no arranca si faltan DATABASE_URL, SECRET_KEY o ALGORITHM.
     ESLint (no Oxlint, por ahora) y Prettier para el frontend; Ruff y Pyright para el backend.
-    Frontend: React + TypeScript + Vite, con datos falsos primero y una capa api/ aislada.
+    Frontend: React + TypeScript + Vite, con una capa api/ aislada y contra la API real (decidido 2026-12-14; sustituye a "con datos falsos primero"). Motivo: los endpoints de reserva ya existen y el objetivo es ponerlos a prueba; unos datos falsos esconderían justo lo que se quiere descubrir.
+    Orden del frontend (decidido 2026-12-14): primero solo la página de reserva (/book/:slug), antes que las notificaciones; el panel del negocio, después del refresh token. Motivo: cambiar la API es barato mientras nadie la usa, así que conviene probarla pronto con una pantalla real; pero el frontend completo retrasaría demasiado las notificaciones, de las que dependen la verificación de email, la reserva sin cuenta y "olvidé mi contraseña". La página de reserva no necesita el refresh token: el access token de 10 minutos en memoria basta.
     graphify-out/ (grafo de conocimiento generado con graphify) va en .gitignore: se regenera, contiene rutas absolutas de la máquina y ensucia los diffs.
     La lista de pendientes es personal y no forma parte del repositorio.
