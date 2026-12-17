@@ -45,6 +45,16 @@ class BookingSlotPublic(SQLModel):
     provider_name: str
 
 
+class BookingAppointmentPublic(SQLModel):
+    booking_code: str
+    starts_at: AwareDatetime
+    provider_name: str
+    service_name: str
+    ends_at: AwareDatetime
+    status: AppointmentStatus
+    notes: str | None
+
+
 class BookingAppointmentCreate(SQLModel):
     provider_id: uuid.UUID
     service_id: uuid.UUID
@@ -61,13 +71,3 @@ class BookingAppointmentCreate(SQLModel):
     @classmethod
     def check_starts_at(cls, value: datetime) -> datetime:
         return validate_year_range(value)
-
-
-class BookingAppointmentPublic(SQLModel):
-    booking_code: str
-    starts_at: AwareDatetime
-    provider_name: str
-    service_name: str
-    ends_at: AwareDatetime
-    status: AppointmentStatus
-    notes: str | None

@@ -4,7 +4,7 @@ Contexto del proyecto: SchedulingSoftware (backend)
 
 1. Qué es
 
-Software de agendamiento de citas (negocios, proveedores, servicios, horarios y citas). Es un proyecto de aprendizaje con objetivo de convertirse en producto (modelo de negocio: licencia vitalicia + cuota de mantenimiento). El backend se migró de MongoDB a PostgreSQL. El frontend (React + TypeScript + Vite) está empezando por la página de reserva: en frontend/ la ruta /book/:slug ya muestra el negocio, sus servicios con precio y los profesionales del servicio elegido; falta elegir día y hora, el login y confirmar. Pausa del 2026-12-14: el frontend está sin commitear y lo siguiente es getSlots (ver "Retomar aquí" en TODO.md).
+Software de agendamiento de citas (negocios, proveedores, servicios, horarios y citas). Es un proyecto de aprendizaje con objetivo de convertirse en producto (modelo de negocio: licencia vitalicia + cuota de mantenimiento). El backend se migró de MongoDB a PostgreSQL. El frontend (React + TypeScript + Vite) está empezando por la página de reserva: en frontend/ la ruta /book/:slug ya muestra el negocio, sus servicios con precio y los profesionales del servicio elegido; falta elegir día y hora, el login y confirmar. Pausa del 2026-12-14: frontend subido (commit 475e9dd, con push); lo siguiente es getSlots (ver "Retomar aquí" en TODO.md).
 2. Stack y versiones
 Pieza	Versión / detalle
 Python	3.13 (venv en backend/venv)
@@ -55,7 +55,7 @@ frontend/                             ← React 19 + TypeScript + Vite + ESLint
     ├── api/booking.ts                ← todas las llamadas a la API
     ├── pages/                        ← una página por URL (BookingPage: /book/:slug)
     ├── components/                   ← piezas de una página (ServiceList, ProviderList)
-    └── utils/formatPrice.ts          ← precio con Intl.NumberFormat (COP sin decimales, USD en centavos)
+    └── utils/                        ← formatPrice.ts (precio con Intl.NumberFormat: COP sin decimales, USD en centavos) y formatTime.ts (todayIn, addDays, formatTime: fechas y horas en la zona del negocio)
 
 Ya no quedan archivos de Mongo.
 4. El patrón de cada entidad
