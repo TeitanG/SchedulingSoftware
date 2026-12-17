@@ -1,8 +1,9 @@
-import type { BookingBusiness, BookingProvider, BookingService } from "../types/booking";
+import type { BookingBusiness, BookingProvider, BookingService, BookingSlot } from "../types/booking";
 
 const API_URL = import.meta.env.VITE_API_URL
 
-export async function getBusiness(slug: string): Promise<BookingBusiness> {
+
+export const getBusiness = async (slug: string): Promise<BookingBusiness> => {
 
  const response = await fetch(`${API_URL}/book/${encodeURIComponent(slug)}`)
  if (!response.ok) {
@@ -12,7 +13,7 @@ export async function getBusiness(slug: string): Promise<BookingBusiness> {
 }
 
 
-export async function getServices(slug: string, limit = 50, offset = 0): Promise<BookingService[]> {
+export const getServices = async (slug: string, limit = 50, offset = 0): Promise<BookingService[]> => {
 
  const params = new URLSearchParams({
   limit: String(limit),
@@ -28,7 +29,7 @@ export async function getServices(slug: string, limit = 50, offset = 0): Promise
 }
 
 
-export async function getProviders(slug: string, serviceId: string, limit = 50, offset = 0): Promise<BookingProvider[]> {
+export const getProviders = async (slug: string, serviceId: string, limit = 50, offset = 0): Promise<BookingProvider[]> => {
 
  const params = new URLSearchParams({
   limit: String(limit),
@@ -41,4 +42,22 @@ export async function getProviders(slug: string, serviceId: string, limit = 50, 
   throw new Error(`Request failed: ${response.status}`)
  }
  return response.json()
+}
+
+export const getSlots = async (slug: string, serviceId: string, day: string, providerId: string): Promise<BookingSlot[]> => {
+
+ const params = new URLSearchParams({
+  service_id: serviceId,
+  date: day,
+  provider_id: providerId
+ })
+
+ const response = await fetch(`${API_URL}/book/${encodeURIComponent(slug)}/slots?${params}`)
+
+ if (!response.ok) {
+  throw new Error(`Request failed: ${response.status}`)
+ }
+
+ return response.json()
+
 }
