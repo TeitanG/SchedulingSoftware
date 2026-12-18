@@ -4,6 +4,7 @@ import { getBusiness } from "../api/booking"
 import { ServiceList } from "../components/ServiceList"
 import { useParams } from "react-router"
 import ProviderList from "../components/ProviderList"
+import { DayList } from "../components/DayList"
 
 
 export function BookingPage() {
@@ -33,7 +34,7 @@ export function BookingPage() {
  if (!business) return <p>Cargando...</p>
 
  return (
-  <section>
+  <>
    <h1>{business.name}</h1>
    <p>Teléfono: {business.phone_number} </p>
    {business.address && <p>Dirección: {business.address}</p>}
@@ -47,7 +48,13 @@ export function BookingPage() {
      onSelect={setSelectedProvider} />
    )}
    {selectedProvider && <p>Con: {selectedProvider.name}</p>}
-  </section>
+   {selectedProvider && (
+    <DayList
+     timezone={business.timezone}
+     bookingWndowDays={business.booking_window_days}
+     onSelect={(day) => console.log(day)} />
+   )}
+  </>
  )
 
 }
