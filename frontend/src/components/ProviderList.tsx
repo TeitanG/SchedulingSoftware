@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
-import type { BookingProvider } from "../types/booking"
-import { getProviders } from "../api/booking"
+import type { BookingProvider } from "@/types/booking"
+import { getProviders } from "@/api/booking"
+import { Button } from "@/components/ui/button"
 
 export interface ProviderListProps {
  slug: string
@@ -8,7 +9,7 @@ export interface ProviderListProps {
  onSelect: (provider: BookingProvider) => void
 }
 
-const ProviderList = ({ slug, serviceId, onSelect }: ProviderListProps) => {
+export const ProviderList = ({ slug, serviceId, onSelect }: ProviderListProps) => {
 
  const [providers, setProviders] = useState<BookingProvider[] | null>(null)
  const [failed, setFailed] = useState(false)
@@ -27,13 +28,12 @@ const ProviderList = ({ slug, serviceId, onSelect }: ProviderListProps) => {
   <ul>
    {providers.map((provider) => (
     <li key={provider.id}>
-     <button type="button" onClick={() => onSelect(provider)}>
+     <Button type="button" onClick={() => onSelect(provider)}>
       {provider.name}
-     </button>
+     </Button>
     </li>
    ))}
   </ul>
  )
 }
 
-export default ProviderList

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getServices } from "../api/booking";
 import type { BookingService, Currency } from "../types/booking";
 import { formatPrice } from "../utils/formatPrice";
+import { Button } from "./ui/button";
 
 
 interface ServiceListProps {
@@ -29,9 +30,9 @@ export function ServiceList({ slug, currency, onSelect }: ServiceListProps) {
   <ul>
    {services.map((service) => (
     <li key={service.id} >
-     <button type="button" onClick={() => onSelect(service)}>
+     <Button type="button" onClick={() => onSelect(service)}>
       {service.name} · {service.duration} min · {formatPrice(service.price_amount, currency)}
-     </button>
+     </Button>
     </li>
    ))}
   </ul>

@@ -148,7 +148,7 @@ Siguiente (orden acordado el 2026-12-01; cambiado el 2026-12-14: la página de r
     Cambio de propietario (PATCH /businesses/{business_id}/owner) y negocios adicionales: solo cuando exista el SOP de verificación de identidad.
     Pasos 6–8 – Refresh token, límite de intentos de login y auditoría.
 
-La base de datos se reinició a propósito el 2026-11-29 (docker compose down -v + alembic upgrade head). Datos de prueba: negocio "Claude Test 049e28" con usuarios claudetest-{admin,provA,provB,stranger}-049e28@example.com (contraseña ClaudeTest123), además de los del usuario.
+La base de datos se reinició a propósito el 2026-11-29 (docker compose down -v + alembic upgrade head). Datos de prueba para el frontend (2026-12-17): /book/luna, /book/sol y /book/mar, 3 profesionales cada uno, contraseña Prueba123 (detalle en TODO.md). Datos más antiguos: negocio "Claude Test 049e28" con usuarios claudetest-{admin,provA,provB,stranger}-049e28@example.com (contraseña ClaudeTest123), además de los del usuario.
 
 El detalle de cada paso está en la lista personal de pendientes (docs/TODO.md, solo lo pendiente) y lo ya hecho en docs/TODO.completed.md; las dos fuera de Git.
 7. Pendiente para más adelante

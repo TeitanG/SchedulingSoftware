@@ -1,4 +1,5 @@
-import { addDays, todayIn } from "../utils/formatTime"
+import { addDays, formatDay, todayIn } from "@/utils/formatTime"
+import { Button } from "@/components/ui/button"
 
 
 export interface DayListProps {
@@ -7,7 +8,7 @@ export interface DayListProps {
  onSelect: (day: string) => void
 }
 
-export const DayList = ({ timezone, bookingWindowDays: bookingWindowDays, onSelect }: DayListProps) => {
+export const DayList = ({ timezone, bookingWindowDays, onSelect }: DayListProps) => {
  const today = todayIn(timezone)
 
  const days: string[] = []
@@ -16,12 +17,14 @@ export const DayList = ({ timezone, bookingWindowDays: bookingWindowDays, onSele
   days.push(addDays(today, i))
  }
  return (
-  <ul>
+  <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
    {days.map((day) => (
-    <li key={day}>
-     <button type="button" onClick={() => onSelect(day)}>{day}</button>
-    </li>
+    <Button key={day} type="button" onClick={() => onSelect(day)} className="h-auto flex-col py-2">
+     <span>{formatDay(day).weekday} </span>
+     <span className="text-lg font-bold">{formatDay(day).dayNumber}</span>
+     <span>{formatDay(day).month}</span>
+    </Button>
    ))}
-  </ul>
+  </div>
  )
 }
