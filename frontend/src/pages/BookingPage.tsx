@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react"
 import type { BookingProvider, BookingBusiness, BookingService } from "../types/booking"
-import { getBusiness } from "../api/booking"
-import { ServiceList } from "../components/ServiceList"
+import { getBusiness } from "@/api/booking"
+import { ServiceList } from "@/components/ServiceList"
 import { useParams } from "react-router"
-import ProviderList from "../components/ProviderList"
-import { DayList } from "../components/DayList"
+import ProviderList from "@/components/ProviderList"
+import { DayList } from "@/components/DayList"
+import { ApiError } from "@/api/errors"
+import { NotFoundPage } from "@/pages/NotFoundPage"
+import { BookingPageSkeleton } from "@/components/BookingPageSkeleton"
 
 
 export function BookingPage() {
@@ -13,6 +16,8 @@ export function BookingPage() {
  const [failed, setFailed] = useState(false)
  const [selectedService, setSelectedService] = useState<BookingService | null>(null)
  const [selectedProvider, setSelectedProvider] = useState<BookingProvider | null>(null)
+ const [notFound, setNotFound] = useState(false)
+
 
  function handleSelectService(service: BookingService) {
   setSelectedService(service)
@@ -23,19 +28,26 @@ export function BookingPage() {
   if (!slug) return
   getBusiness(slug)
    .then(setBusiness)
-   .catch(() => setFailed(true))
+   .catch((error) => {
+    if (error instanceof ApiError && error.status === 404) {
+     setNotFound(true)
+    } else {
+     setFailed(true)
+    }
+   })
  }, [slug])
 
  if (!slug) {
   return <p>Enviar un slug válido</p>
  }
 
- if (failed) return <p>No pudimos cargar el negocio.</p>
- if (!business) return <p>Cargando...</p>
+ if (notFound) return <NotFoundPage />
+ if (failed) return <p>No pudimos cargar el negocio. Inténtalo de nuevo en unos minutos</p>
+ if (!business) return <BookingPageSkeleton />
 
  return (
   <>
-   <h1>{business.name}</h1>
+   <h1 className="text-2xl font-bold">{business.name}</h1>
    <p>Teléfono: {business.phone_number} </p>
    {business.address && <p>Dirección: {business.address}</p>}
    <ServiceList slug={slug} currency={business.currency} onSelect={handleSelectService} />
@@ -51,7 +63,7 @@ export function BookingPage() {
    {selectedProvider && (
     <DayList
      timezone={business.timezone}
-     bookingWndowDays={business.booking_window_days}
+     bookingWindowDays={business.booking_window_days}
      onSelect={(day) => console.log(day)} />
    )}
   </>
