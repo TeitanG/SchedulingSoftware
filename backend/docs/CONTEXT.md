@@ -1,10 +1,10 @@
 Contexto del proyecto: SchedulingSoftware (backend)
 
-    Documento para retomar el trabajo en una conversación nueva o para que alguien nuevo entienda el proyecto. Última actualización: 2026-12-14. Las decisiones de diseño y su motivo están en docs/DECISIONS.md.
+    Documento para retomar el trabajo en una conversación nueva o para que alguien nuevo entienda el proyecto. Última actualización: 2026-12-17. Las decisiones de diseño y su motivo están en docs/DECISIONS.md.
 
 1. Qué es
 
-Software de agendamiento de citas (negocios, proveedores, servicios, horarios y citas). Es un proyecto de aprendizaje con objetivo de convertirse en producto (modelo de negocio: licencia vitalicia + cuota de mantenimiento). El backend se migró de MongoDB a PostgreSQL. El frontend (React + TypeScript + Vite) está empezando por la página de reserva: en frontend/ la ruta /book/:slug ya muestra el negocio, sus servicios con precio y los profesionales del servicio elegido; falta elegir día y hora, el login y confirmar. Pausa del 2026-12-14: frontend subido (commit 475e9dd, con push); lo siguiente es getSlots (ver "Retomar aquí" en TODO.md).
+Software de agendamiento de citas (negocios, proveedores, servicios, horarios y citas). Es un proyecto de aprendizaje con objetivo de convertirse en producto (modelo de negocio: licencia vitalicia + cuota de mantenimiento). El backend se migró de MongoDB a PostgreSQL. El frontend (React + TypeScript + Vite) está empezando por la página de reserva: en frontend/ hay una home (/) donde se escribe el slug, un layout común con cabecera y modo oscuro (Tailwind + shadcn) y una página 404. La ruta /book/:slug muestra el negocio (con skeleton mientras carga, y la 404 si no existe), sus servicios con precio, los profesionales del servicio elegido y los días que se pueden elegir; faltan las horas (SlotList), el login y confirmar. Estado del 2026-12-17: ver "Retomar aquí" en TODO.md.
 2. Stack y versiones
 Pieza	Versión / detalle
 Python	3.13 (venv en backend/venv)
@@ -47,14 +47,18 @@ backend/
     ├── dependencies/dependencies.py  ← SessionDep, los <X>ServiceDep, CurrentUserDep, PlatformAdminDep, SelfDep / SelfOrPlatformAdminDep y MemberDep / AdminDep / OwnerDep / ProviderOrAdminDep
     └── routers/                      ← un router por entidad + auth.py; __init__.py decide cuáles se incluyen
 
-frontend/                             ← React 19 + TypeScript + Vite + ESLint
-├── vite.config.ts                    ← puerto 5173 fijo (strictPort): es el único origen que permite CORS
+frontend/                             ← React 19 + TypeScript + Vite + ESLint + Tailwind CSS v4 + shadcn
+├── vite.config.ts                    ← puerto 5173 fijo (strictPort): es el único origen que permite CORS; plugin de Tailwind y alias @ → src/
+├── components.json                   ← configuración de shadcn (lo crea npx shadcn@latest init)
 ├── .env                              ← VITE_API_URL (plantilla en .env.example; no es secreto: acaba en el navegador)
 └── src/                              ← main.tsx (arranque + BrowserRouter), App.tsx (rutas), index.css
     ├── types/booking.ts              ← tipos copiados a mano de los schemas Booking...Public
-    ├── api/booking.ts                ← todas las llamadas a la API
-    ├── pages/                        ← una página por URL (BookingPage: /book/:slug)
-    ├── components/                   ← piezas de una página (ServiceList, ProviderList)
+    ├── api/booking.ts                ← todas las llamadas a la API; si la respuesta no es ok, lanzan ApiError
+    ├── api/errors.ts                 ← ApiError (Error con el status HTTP, para distinguir un 404 de otros fallos)
+    ├── pages/                        ← una página por URL: HomePage (/), BookingPage (/book/:slug), NotFoundPage (*, y negocio inexistente)
+    ├── components/                   ← Layout (cabecera + <Outlet />) y piezas de una página (ServiceList, ProviderList, DayList, BookingPageSkeleton)
+    │   └── ui/                       ← componentes de shadcn (button, input, label, skeleton): generados, se importan con @/components/ui/...
+    ├── lib/utils.ts                  ← cn() para combinar clases de Tailwind (lo usa shadcn)
     └── utils/                        ← formatPrice.ts (precio con Intl.NumberFormat: COP sin decimales, USD en centavos) y formatTime.ts (todayIn, addDays, formatTime: fechas y horas en la zona del negocio)
 
 Ya no quedan archivos de Mongo.
@@ -217,4 +221,8 @@ En psql: \dt, \d tabla, \dT, \x, \q. Las consultas SQL terminan en ;.
     Cantidades (minutos, días) son int, no time ni date: time es una hora del reloj y date una fecha.
     lt excluye el límite y le lo incluye: un máximo "hasta 365" es le=365.
     Varios raise seguidos solo muestran el primero: si hay varias causas, juntarlas en una lista y lanzar un solo error.
+    Frontend: return con el JSX en la línea siguiente devuelve undefined (página en blanco, sin error): siempre return ( en la misma línea.
+    Frontend: un import con otras mayúsculas que el archivo (./components/layout para Layout.tsx) funciona en Windows y falla en Linux (servidor): TypeScript lo marca con TS1261.
+    Frontend: @ es src/, hay que escribir el camino completo desde ahí (@/components/ui/skeleton). Si el editor marca error y tsc -b no, comprobar con npx tsc -b --force (caché).
+    Frontend: mirar de dónde viene un import automático; hay dos Button (@base-ui sin estilos y @/components/ui con shadcn).
 
