@@ -26,11 +26,11 @@ export function BookingPage() {
  if (!business) return <BookingPageSkeleton />
 
  return (
-  <div className='mt-15 flex-col gap-6 rounded-2xl border bg-card/40 p-6 shadow-sm'>
+  <div className='mt-15 flex flex-col gap-6 rounded-2xl border bg-card/40 p-6 shadow-sm'>
 
    <header>
     <h1 className='text-2xl font-bold'>{business.name}</h1>
-    <a href={`tel ${business.phone_number}`}>{formatPhone(business.phone_number)}</a>    {business.address && <p className='text-sm text-muted-foreground'>Dirección: {business.address}</p>}
+    <a href={`tel:${business.phone_number}`}>Tel: {formatPhone(business.phone_number)}</a>    {business.address && <p className='text-sm text-muted-foreground'>Dirección: {business.address}</p>}
    </header>
 
    <StepProgress current={booking.step} />

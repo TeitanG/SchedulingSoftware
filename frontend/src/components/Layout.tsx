@@ -8,7 +8,7 @@ export const Layout = () => {
      <Link to="/" className="font-bold">Agenda</Link>
     </div>
    </header>
-   <main className="mx-auto max-w-xl px-4 py-6">
+   <main className="mx-auto max-w-3xl px-4 py-6">
     <Outlet />
    </main>
   </div>
