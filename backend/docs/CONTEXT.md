@@ -4,7 +4,7 @@ Contexto del proyecto: SchedulingSoftware (backend)
 
 1. Qué es
 
-Software de agendamiento de citas (negocios, proveedores, servicios, horarios y citas). Es un proyecto de aprendizaje con objetivo de convertirse en producto (modelo de negocio: licencia vitalicia + cuota de mantenimiento). El backend se migró de MongoDB a PostgreSQL. El frontend (React + TypeScript + Vite) está empezando por la página de reserva: en frontend/ hay una home (/) donde se escribe el slug, un layout común con cabecera y modo oscuro (Tailwind + shadcn) y una página 404. La ruta /book/:slug muestra el negocio (con skeleton mientras carga, y la 404 si no existe), sus servicios con precio, los profesionales del servicio elegido y los días y las horas (DayList, SlotList), cada paso en su sección con título; ahora se está pasando a un formulario por pasos (una pregunta por pantalla, ver DECISIONS.md), y faltan el login y confirmar. Estado del 2026-12-18: ver "Retomar aquí" en TODO.md.
+Software de agendamiento de citas (negocios, proveedores, servicios, horarios y citas). Es un proyecto de aprendizaje con objetivo de convertirse en producto (modelo de negocio: licencia vitalicia + cuota de mantenimiento). El backend se migró de MongoDB a PostgreSQL. El frontend (React + TypeScript + Vite) está empezando por la página de reserva: en frontend/ hay una home (/) donde se escribe el slug, un layout común con cabecera y modo oscuro (Tailwind + shadcn) y una página 404. La ruta /book/:slug muestra el negocio (con skeleton mientras carga, y la 404 si no existe), sus servicios con precio, los profesionales del servicio elegido y los días y las horas (DayList, SlotList), cada paso en su sección con título; ya es un formulario por pasos (una pregunta por pantalla, barra de progreso con checkpoints y la caja del paso en una Card; ver DECISIONS.md). Faltan unos arreglos de la cabecera, juntar día y hora en un paso (propuesta), los días sin huecos en gris (ruta nueva /days, por decidir), el login y confirmar. Estado del 2026-12-18: ver "Retomar aquí" en TODO.md.
 2. Stack y versiones
 Pieza	Versión / detalle
 Python	3.13 (venv en backend/venv)
@@ -56,11 +56,11 @@ frontend/                             ← React 19 + TypeScript + Vite + ESLint 
     ├── api/booking.ts                ← todas las llamadas a la API; si la respuesta no es ok, lanzan ApiError
     ├── api/errors.ts                 ← ApiError (Error con el status HTTP, para distinguir un 404 de otros fallos)
     ├── pages/                        ← una página por URL: HomePage (/), BookingPage (/book/:slug), NotFoundPage (*, y negocio inexistente)
-    ├── components/                   ← Layout (cabecera + <Outlet />) y piezas de una página (ServiceList, ProviderList, DayList, BookingPageSkeleton)
-    │   └── ui/                       ← componentes de shadcn (button, input, label, skeleton): generados, se importan con @/components/ui/...
-    ├── hooks/                        ← hooks propios de la página de reserva: useBusiness (carga el negocio) y useBookingSelection (lo elegido, el paso actual con getStep, select... y Atrás)
+    ├── components/                   ← Layout (cabecera + <Outlet />) y piezas de una página (ServiceList, ProviderList, DayList, SlotList, StepProgress (barra de pasos), BookingPageSkeleton)
+    │   └── ui/                       ← componentes de shadcn (button, card, input, label, skeleton): generados, se importan con @/components/ui/...
+    ├── hooks/                        ← hooks propios de la página de reserva: useBusiness (carga el negocio) y useBookingSelection (lo elegido, el paso actual con getStep, select... y Atrás; también STEPS, la lista de pasos de la barra)
     ├── lib/utils.ts                  ← cn() para combinar clases de Tailwind (lo usa shadcn)
-    └── utils/                        ← formatPrice.ts (precio con Intl.NumberFormat: COP sin decimales, USD en centavos) y formatTime.ts (todayIn, addDays, formatTime: fechas y horas en la zona del negocio)
+    └── utils/                        ← formatPrice.ts (precio con Intl.NumberFormat: COP sin decimales, USD en centavos) y formatTime.ts (todayIn, addDays, formatTime: fechas y horas en la zona del negocio) y formatPhone.ts (teléfono legible con libphonenumber-js)
 
 Ya no quedan archivos de Mongo.
 4. El patrón de cada entidad
