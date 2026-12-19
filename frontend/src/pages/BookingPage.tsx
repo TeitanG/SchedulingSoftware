@@ -9,6 +9,9 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
 import { formatTime } from '@/utils/formatTime'
 import { useParams } from 'react-router'
 import { useBookingSelection } from '@/hooks/useBookingSelection'
+import { StepProgress } from '@/components/StepProgress'
+import { Card, CardContent } from '@/components/ui/card'
+import { formatPhone } from '@/utils/formatPhone'
 
 export function BookingPage() {
  const { slug } = useParams()
@@ -23,65 +26,68 @@ export function BookingPage() {
  if (!business) return <BookingPageSkeleton />
 
  return (
-  <div className='flex flex-col gap-4'>
+  <div className='mt-15 flex-col gap-6 rounded-2xl border bg-card/40 p-6 shadow-sm'>
 
    <header>
     <h1 className='text-2xl font-bold'>{business.name}</h1>
-    <p className='text-sm text-muted-foreground'>Teléfono: {business.phone_number} </p>
-    {business.address && <p className='text-sm text-muted-foreground'>Dirección: {business.address}</p>}
-    <p>Paso: {booking.step} </p>
+    <a href={`tel ${business.phone_number}`}>{formatPhone(business.phone_number)}</a>    {business.address && <p className='text-sm text-muted-foreground'>Dirección: {business.address}</p>}
    </header>
 
-   {booking.step === 'service' && (
-    <section>
-     <h2 className='mb-3 text-lg font-semibold'>Elige un servicio</h2>
-     <ServiceList slug={slug} currency={business.currency} onSelect={booking.handleSelectService} />
-    </section>
-   )}
+   <StepProgress current={booking.step} />
 
-   {booking.step === 'provider' && booking.selectedService && (
-    <section>
-     <h2 className='mb-3 text-lg font-semibold'>Elige un profesional</h2>
-     <ProviderList
-      key={booking.selectedService.id}
-      slug={slug}
-      serviceId={booking.selectedService.id}
-      onSelect={booking.selectProvider} />
-    </section>
-   )}
+   <Card>
+    <CardContent className='flex flex-col gap-4'>
 
-   {booking.step === 'day' && (
-    <section>
-     <h2 className='mb-3 text-lg font-semibold'>Elige un día</h2>
-     <DayList
-      timezone={business.timezone}
-      bookingWindowDays={business.booking_window_days}
-      onSelect={booking.selectDay} />
-    </section>
-   )}
+     {booking.step === 'service' && (
+      <section>
+       <h2 className='mb-3 text-lg font-semibold'>Elige un servicio</h2>
+       <ServiceList slug={slug} currency={business.currency} onSelect={booking.selectService} />
+      </section>
+     )}
 
-   {booking.step === 'slot' && booking.selectedProvider && booking.selectedDay && booking.selectedService && (
-    <section>
-     <h2 className='mb-3 text-lg font-semibold'>Elige una hora</h2>
-     <SlotList
-      key={`${booking.selectedProvider.id}-${booking.selectedDay}`}
-      slug={slug}
-      timezone={business.timezone}
-      day={booking.selectedDay}
-      onSelect={booking.selectslot}
-      providerId={booking.selectedProvider.id}
-      serviceId={booking.selectedService.id}
-     />
-    </section>
-   )}
+     {booking.step === 'provider' && booking.selectedService && (
+      <section>
+       <h2 className='mb-3 text-lg font-semibold'>Elige un profesional</h2>
+       <ProviderList
+        slug={slug}
+        serviceId={booking.selectedService.id}
+        onSelect={booking.selectProvider} />
+      </section>
+     )}
 
-   {booking.step === 'confirm' && booking.selectedSlot && (
-    <p>Hora elegida: {formatTime(booking.selectedSlot.starts_at, business.timezone)} </p>
-   )}
+     {booking.step === 'day' && (
+      <section>
+       <h2 className='mb-3 text-lg font-semibold'>Elige un día</h2>
+       <DayList
+        timezone={business.timezone}
+        bookingWindowDays={business.booking_window_days}
+        onSelect={booking.selectDay} />
+      </section>
+     )}
 
-   {booking.step !== 'service' && (
-    <Button type='button' variant='outline' onClick={booking.handleBack}>Atrás</Button>
-   )}
+     {booking.step === 'slot' && booking.selectedProvider && booking.selectedDay && booking.selectedService && (
+      <section>
+       <h2 className='mb-3 text-lg font-semibold'>Elige una hora</h2>
+       <SlotList
+        slug={slug}
+        timezone={business.timezone}
+        day={booking.selectedDay}
+        onSelect={booking.selectSlot}
+        providerId={booking.selectedProvider.id}
+        serviceId={booking.selectedService.id}
+       />
+      </section>
+     )}
+
+     {booking.step === 'confirm' && booking.selectedSlot && (
+      <p>Hora elegida: {formatTime(booking.selectedSlot.starts_at, business.timezone)} </p>
+     )}
+
+     {booking.step !== 'service' && (
+      <Button type='button' variant='outline' onClick={booking.back}>Atrás</Button>
+     )}
+    </CardContent>
+   </Card>
   </div>
 
  )

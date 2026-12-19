@@ -1,7 +1,19 @@
 import type { BookingService, BookingProvider, BookingSlot } from "@/types/booking"
 import { useState } from "react"
 
-type BookingStep = 'service' | 'provider' | 'day' | 'slot' | 'confirm'
+export type BookingStep = 'service' | 'provider' | 'day' | 'slot' | 'confirm'
+
+
+export const STEPS: { key: BookingStep; label: string }[] = [
+ { key: 'service', label: 'Servicio' },
+ { key: 'provider', label: 'Profesional' },
+ { key: 'day', label: 'Día' },
+ { key: 'slot', label: 'Hora' },
+ { key: 'confirm', label: 'Confirmar' },
+]
+
+
+
 
 export function getStep(
  service: BookingService | null,
@@ -66,10 +78,10 @@ export const useBookingSelection = () => {
   selectedService,
   selectedSlot,
   step,
-  handleBack: back,
-  handleSelectService: selectService,
+  back,
+  selectService,
   selectDay,
-  selectslot: selectSlot,
+  selectSlot,
   selectProvider
  }
 }

@@ -4,7 +4,7 @@ export const Layout = () => {
  return (
   <div className="min-h-screen bg-background">
    <header className="border-b">
-    <div className="mx-auto max-w-xl px-4 py-3">
+    <div className="mx-auto max-w-3xl px-4 py-3">
      <Link to="/" className="font-bold">Agenda</Link>
     </div>
    </header>
