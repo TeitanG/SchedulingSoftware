@@ -27,11 +27,18 @@ export function ServiceList({ slug, currency, onSelect }: ServiceListProps) {
  if (services.length === 0) return <p>No hay servicios para mostrar</p>
 
  return (
-  <ul>
+  <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
    {services.map((service) => (
-    <li key={service.id} >
-     <Button type="button" onClick={() => onSelect(service)}>
-      {service.name} · {service.duration} min · {formatPrice(service.price_amount, currency)}
+    <li key={service.id}>
+     <Button type="button"
+      onClick={() => onSelect(service)}
+      className="h-auto w-full justify-between px-4 py-3 text-left transition hover:-translate-y-0.5 hover:shadow-md focus-visible:-translate-y-0.5 focus-visible:shadow-md motion-reduce:transition-none"
+     >
+      <span className="text-base font-semibold">{service.name}</span>
+      <span className="flex flex-col items-end text-sm">
+       <span>{service.duration} min</span>
+       <span className="">{formatPrice(service.price_amount, currency)}</span>
+      </span>
      </Button>
     </li>
    ))}

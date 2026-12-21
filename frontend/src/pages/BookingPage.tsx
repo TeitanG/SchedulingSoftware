@@ -30,7 +30,9 @@ export function BookingPage() {
 
    <header>
     <h1 className='text-2xl font-bold'>{business.name}</h1>
-    <a href={`tel:${business.phone_number}`}>Tel: {formatPhone(business.phone_number)}</a>    {business.address && <p className='text-sm text-muted-foreground'>Dirección: {business.address}</p>}
+    <p className='text-sm text-muted-foreground'><a href={`tel:${business.phone_number}`}>Tel: {formatPhone(business.phone_number)}</a> </p>
+    {business.address && <p className='text-sm text-muted-foreground'>Dirección: {business.address}</p>}
+
    </header>
 
    <StepProgress current={booking.step} />
