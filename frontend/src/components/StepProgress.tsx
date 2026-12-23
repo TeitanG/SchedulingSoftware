@@ -36,7 +36,7 @@ export const StepProgress = ({ current }: StepProgressProps) => {
       </span>
      </div>
      {index < STEPS.length - 1 && (
-      <div className={cn('mx-2 mt-4 h-05 flex-1', index < currentIndex ? 'bg-primary' : 'bg-muted-foreground/30')} />
+      <div className={cn('mx-2 mt-4 h-0.5 flex-1', index < currentIndex ? 'bg-primary' : 'bg-muted-foreground/30')} />
      )}
     </li>
    ))}
