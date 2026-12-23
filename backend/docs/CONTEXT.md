@@ -1,6 +1,6 @@
 Contexto del proyecto: SchedulingSoftware (backend)
 
-    Documento para retomar el trabajo en una conversación nueva o para que alguien nuevo entienda el proyecto. Última actualización: 2026-12-21. Las decisiones de diseño y su motivo están en docs/DECISIONS.md.
+    Documento para retomar el trabajo en una conversación nueva o para que alguien nuevo entienda el proyecto. Última actualización: 2026-12-23. Las decisiones de diseño y su motivo están en docs/DECISIONS.md.
 
 1. Qué es
 
@@ -47,7 +47,7 @@ backend/
     ├── dependencies/dependencies.py  ← SessionDep, los <X>ServiceDep, CurrentUserDep, PlatformAdminDep, SelfDep / SelfOrPlatformAdminDep y MemberDep / AdminDep / OwnerDep / ProviderOrAdminDep
     └── routers/                      ← un router por entidad + auth.py; __init__.py decide cuáles se incluyen
 
-frontend/                             ← React 19 + TypeScript + Vite + ESLint + Tailwind CSS v4 + shadcn
+frontend/                             ← React 19 + TypeScript + Vite + ESLint + Tailwind CSS v4 + shadcn. Hoy es una SPA (todo se pinta en el navegador); el usuario planea dejar de serlo pronto (dicho el 2026-12-23; con qué herramienta, por decidir). Afecta al SEO, OpenGraph y meta tags (ver TODO.md, sección 11)
 ├── vite.config.ts                    ← puerto 5173 fijo (strictPort): es el único origen que permite CORS; plugin de Tailwind y alias @ → src/
 ├── components.json                   ← configuración de shadcn (lo crea npx shadcn@latest init)
 ├── .env                              ← VITE_API_URL (plantilla en .env.example; no es secreto: acaba en el navegador)
