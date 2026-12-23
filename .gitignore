@@ -36,8 +36,16 @@ COMANDOS.md
 TODO.completed.md
 clonegit.md
 
+# --- Skills de agentes (instalados en local) ---
+.agents/
+.claude/skills/
+skills-lock.json
+.mwgrc
+
 
 # --- Archivos comprimidos y logs ---
 *.zip
 *.log
 *.7z
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
