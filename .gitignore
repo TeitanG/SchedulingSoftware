@@ -39,6 +39,10 @@ clonegit.md
 # --- Skills de agentes (instalados en local) ---
 .agents/
 .claude/skills/
+.claude/agents/
+
+# --- Capturas de pantalla de las revisiones (Playwright / Impeccable) ---
+capturas/
 skills-lock.json
 .mwgrc
 
