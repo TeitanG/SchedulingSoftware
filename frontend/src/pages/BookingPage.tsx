@@ -6,12 +6,12 @@ import { SlotList } from '@/components/SlotList'
 import { Button } from '@/components/ui/button'
 import { useBusiness } from '@/hooks/useBusiness'
 import { NotFoundPage } from '@/pages/NotFoundPage'
-import { formatTime } from '@/utils/formatTime'
 import { useParams } from 'react-router'
 import { useBookingSelection } from '@/hooks/useBookingSelection'
 import { StepProgress } from '@/components/StepProgress'
 import { Card, CardContent } from '@/components/ui/card'
 import { formatPhone } from '@/utils/formatPhone'
+import { BookingSummary } from '@/components/BookingSummary'
 
 export function BookingPage() {
  const { slug } = useParams()
@@ -81,10 +81,16 @@ export function BookingPage() {
       </section>
      )}
 
-     {booking.step === 'confirm' && booking.selectedSlot && (
-      <p>Hora elegida: {formatTime(booking.selectedSlot.starts_at, business.timezone)} </p>
+     {booking.step === 'confirm' && booking.selectedProvider && booking.selectedDay && booking.selectedService && booking.selectedSlot && (
+      <BookingSummary
+       currency={business.currency}
+       day={booking.selectedDay}
+       provider={booking.selectedProvider}
+       service={booking.selectedService}
+       slot={booking.selectedSlot}
+       timezone={business.timezone}
+      />
      )}
-
      {booking.step !== 'service' && (
       <Button type='button' variant='outline' onClick={booking.back}>Atrás</Button>
      )}
