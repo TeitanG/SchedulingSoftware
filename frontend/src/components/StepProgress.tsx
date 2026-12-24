@@ -29,7 +29,9 @@ export const StepProgress = ({ current }: StepProgressProps) => {
       <span
        className={cn(
         'mt-1 whitespace-nowrap text-xs',
-        index === currentIndex ? 'font-semibold' : 'text-muted-foreground'
+        index === currentIndex
+         ? 'font-semibold'
+         : 'text-muted-foreground sr-only sm:not-sr-only'
        )}
       >
        {s.label}
