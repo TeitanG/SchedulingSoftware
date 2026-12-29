@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 from App.service.slots import (
     AvailabilityBlock,
     BookedAppointment,
+    compute_available_days,
     compute_slots,
     day_bounds,
 )
@@ -237,3 +238,49 @@ def test_day_bounds_on_dst_change_has_23_hours():
     # se pasan a UTC para medir el tiempo real transcurrido.
     utc = ZoneInfo("UTC")
     assert end.astimezone(utc) - start.astimezone(utc) == timedelta(hours=23)
+
+
+# --- compute_available_days ---
+
+NEXT_WEEK = DAY + timedelta(days=7)
+
+
+def run_days(
+    *,
+    appointments: list[BookedAppointment] | None = None,
+    now: datetime = YESTERDAY,
+) -> list[date]:
+    """Rango de sábado a sábado; Ana solo trabaja los sábados, de 9 a 10."""
+    return compute_available_days(
+        first_day=DAY,
+        last_day=NEXT_WEEK,
+        timezone="America/Bogota",
+        now=now,
+        duration=30,
+        slot_interval=15,
+        min_notice=0,
+        capacity=1,
+        blocks_by_weekday={DAY.weekday(): [block(ANA)]},
+        appointments=appointments or [],
+    )
+
+
+def test_only_days_with_blocks_are_available():
+    # También comprueba que el último día del rango cuenta.
+    assert run_days() == [DAY, NEXT_WEEK]
+
+
+def test_fully_booked_day_is_excluded():
+    days = run_days(appointments=[appointment(ANA, at(9), at(10))])
+
+    assert days == [NEXT_WEEK]
+
+
+def test_partially_booked_day_is_available():
+    days = run_days(appointments=[appointment(ANA, at(9), at(9, 30))])
+
+    assert days == [DAY, NEXT_WEEK]
+
+
+def test_day_is_excluded_when_its_slots_have_passed():
+    assert run_days(now=at(11)) == [NEXT_WEEK]

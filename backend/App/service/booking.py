@@ -39,6 +39,7 @@ from App.service.errors import (
 from App.service.slots import (
     AvailabilityBlock,
     BookedAppointment,
+    compute_available_days,
     compute_slots,
     day_bounds,
 )
@@ -276,4 +277,74 @@ class BookingService:
             service_name=service.name,
             status=appointment.status,
             notes=appointment.notes,
+        )
+
+    def get_available_days(
+        self,
+        slug: str,
+        *,
+        service_id: uuid.UUID,
+        provider_id: uuid.UUID | None = None,
+    ) -> list[date]:
+
+        business, service = self._get_active_service(slug, service_id)
+
+        providers = self.provider_repo.list_all_providers(service.id)
+
+        names = dict(providers)
+
+        now = datetime.now(ZoneInfo(business.timezone))
+        today = now.date()
+        last_day = today + timedelta(days=business.booking_window_days)
+
+        if provider_id is None:
+            provider_ids = list(names)
+        else:
+            if provider_id not in names:
+                raise response_404("Provider")
+            provider_ids = [provider_id]
+
+        if not provider_ids:
+            return []
+
+        availability = self.availability_repo.list_active_by_members(provider_ids)
+
+        blocks_by_weekday: dict[int, list[AvailabilityBlock]] = {}
+
+        for a in availability:
+            weekday = list(DaysOfTheWeek).index(a.day)
+            blocks_by_weekday.setdefault(weekday, []).append(
+                AvailabilityBlock(
+                    provider_id=a.member_id,
+                    start_time=a.start_time,
+                    end_time=a.end_time,
+                )
+            )
+        range_start, _ = day_bounds(today, business.timezone)
+        _, range_end = day_bounds(last_day, business.timezone)
+
+        appointments = self.appointment_repo.list_active_by_providers_between(
+            provider_ids, day_start=range_start, day_end=range_end
+        )
+
+        booked = [
+            BookedAppointment(
+                provider_id=appt.provider_id,
+                starts_at=appt.starts_at,
+                ends_at=appt.ends_at,
+            )
+            for appt in appointments
+        ]
+
+        return compute_available_days(
+            first_day=today,
+            last_day=last_day,
+            duration=service.duration,
+            slot_interval=service.slot_interval,
+            min_notice=service.min_notice,
+            capacity=service.capacity,
+            blocks_by_weekday=blocks_by_weekday,
+            appointments=booked,
+            timezone=business.timezone,
+            now=now,
         )

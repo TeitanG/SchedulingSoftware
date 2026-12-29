@@ -4,7 +4,7 @@ Contexto del proyecto: SchedulingSoftware (backend)
 
 1. Qué es
 
-Software de agendamiento de citas (negocios, proveedores, servicios, horarios y citas). Es un proyecto de aprendizaje con objetivo de convertirse en producto (modelo de negocio: licencia vitalicia + cuota de mantenimiento). El backend se migró de MongoDB a PostgreSQL. El frontend (React + TypeScript + Vite) está empezando por la página de reserva: en frontend/ hay una home (/) donde se escribe el slug, un layout común con cabecera y modo oscuro (Tailwind + shadcn) y una página 404. La ruta /book/:slug muestra el negocio (con skeleton mientras carga, y la 404 si no existe), sus servicios con precio, los profesionales del servicio elegido y los días y las horas (DayList, SlotList), cada paso en su sección con título; ya es un formulario por pasos (una pregunta por pantalla, barra de progreso con checkpoints y la caja del paso en una Card; ver DECISIONS.md). Servicios y profesionales ya van en tarjetas horizontales; sobre la tarjeta del paso se ve lo ya elegido y el foco pasa al título al cambiar de paso (2026-12-28). Faltan las animaciones (sección 10 del TODO), juntar día y hora en un paso (propuesta), los días sin huecos en gris (ruta nueva /days, por decidir). El login, el consentimiento y confirmar la cita funcionan desde el 2026-12-28: la página reserva de principio a fin con cuenta. Estado del 2026-12-28: ver "Retomar aquí" en TODO.md.
+Software de agendamiento de citas (negocios, proveedores, servicios, horarios y citas). Es un proyecto de aprendizaje con objetivo de convertirse en producto (modelo de negocio: licencia vitalicia + cuota de mantenimiento). El backend se migró de MongoDB a PostgreSQL. El frontend (React + TypeScript + Vite) está empezando por la página de reserva: en frontend/ hay una home (/) donde se escribe el slug, un layout común con cabecera y modo oscuro (Tailwind + shadcn) y una página 404. La ruta /book/:slug muestra el negocio (con skeleton mientras carga, y la 404 si no existe), sus servicios con precio, los profesionales del servicio elegido y los días (los que no tienen hueco, en gris; vienen de /days) y las horas (DayList, SlotList), cada paso en su sección con título; ya es un formulario por pasos (una pregunta por pantalla, barra de progreso con checkpoints y la caja del paso en una Card; ver DECISIONS.md). Servicios y profesionales ya van en tarjetas horizontales; sobre la tarjeta del paso se ve lo ya elegido y el foco pasa al título al cambiar de paso (2026-12-28). Faltan las animaciones (sección 10 del TODO), juntar día y hora en un paso (propuesta), los días sin huecos en gris (ruta nueva /days, por decidir). El login, el consentimiento y confirmar la cita funcionan desde el 2026-12-28: la página reserva de principio a fin con cuenta. Estado del 2026-12-28: ver "Retomar aquí" en TODO.md.
 2. Stack y versiones
 Pieza	Versión / detalle
 Python	3.13 (venv en backend/venv)
@@ -109,7 +109,7 @@ customers	/businesses/{business_id}/customers	✅ (user_id opcional, nunca del J
 appointments	/businesses/{business_id}/appointments	✅ (cita + primera fila de historial en una sola transacción, FOR UPDATE del proveedor)
 appointments_status_history	/businesses/{business_id}/appointments/{appointment_id}/history	✅ (solo inserción; changed_by opcional)
 auth	/auth/login, /auth/me	⏳ En curso (ver sección 6)
-booking (público)	/book/{slug}, /book/{slug}/services, /book/{slug}/services/{service_id}/providers, /book/{slug}/slots, /book/{slug}/appointments	✅ lectura sin token y POST de la cita con cuenta (token obligatorio); schemas propios. Falta: reserva sin cuenta
+booking (público)	/book/{slug}, /book/{slug}/services, /book/{slug}/services/{service_id}/providers, /book/{slug}/slots, /book/{slug}/days, /book/{slug}/appointments	✅ lectura sin token y POST de la cita con cuenta (token obligatorio); schemas propios. Falta: reserva sin cuenta
 
 Las reglas de las citas (ends_at calculado por el servidor, zona horaria, capacidad, transiciones de estado, booking_code) están en DECISIONS.md → "Citas".
 6. En curso: login y autorización
@@ -156,7 +156,7 @@ El detalle de cada paso está en la lista personal de pendientes (docs/TODO.md, 
 7. Pendiente para más adelante
 
     Verificación de email (con ella, la comprobación del email verificado en POST /businesses; la creación pública ya está hecha) y notificaciones (email primero).
-    Tests con pytest: hechos los de compute_slots (tests/test_slots.py) y needs_consent (tests/test_customer.py); faltan los de servicios y rutas.
+    Tests con pytest: hechos los de compute_slots y compute_available_days (tests/test_slots.py) y needs_consent (tests/test_customer.py); faltan los de servicios y rutas.
     Restricción de solapamiento de disponibilidades a nivel de base de datos (opcional, avanzado).
     Pagos (licencia + mantenimiento): tablas futuras, no afectan al esquema actual.
     Frontend: después de la página de reserva (en curso), el panel del negocio, que necesita antes el refresh token.

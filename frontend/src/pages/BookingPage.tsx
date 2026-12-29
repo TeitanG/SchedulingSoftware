@@ -129,9 +129,12 @@ export function BookingPage() {
       </section>
      )}
 
-     {booking.step === 'day' && (
+     {booking.step === 'day' && booking.selectedProvider && booking.selectedService && (
       <section>
        <DayList
+        providerId={booking.selectedProvider.id}
+        serviceId={booking.selectedService.id}
+        slug={slug}
         timezone={business.timezone}
         bookingWindowDays={business.booking_window_days}
         onSelect={booking.selectDay} />

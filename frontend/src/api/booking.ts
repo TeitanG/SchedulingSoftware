@@ -82,3 +82,21 @@ export const createAppointment = async (
  }
  return response.json()
 }
+
+export const getAvailableDays = async (
+ slug: string,
+ serviceId: string,
+ providerId: string
+): Promise<string[]> => {
+
+ const params = new URLSearchParams({
+  service_id: serviceId,
+  provider_id: providerId
+ })
+
+ const response = await fetch(`${API_URL}/book/${encodeURIComponent(slug)}/days?${params}`)
+ if (!response.ok) {
+  throw new ApiError(response.status)
+ }
+ return response.json()
+}

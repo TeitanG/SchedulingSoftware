@@ -104,3 +104,48 @@ def compute_slots(
             best_by_start[slot.starts_at] = slot
 
     return [best_by_start[start] for start in sorted(best_by_start)]
+
+
+def compute_available_days(
+    *,
+    first_day: date,
+    last_day: date,
+    timezone: str,
+    now: datetime,
+    duration: int,
+    slot_interval: int,
+    min_notice: int,
+    capacity: int,
+    blocks_by_weekday: dict[int, list[AvailabilityBlock]],
+    appointments: list[BookedAppointment],
+) -> list[date]:
+
+    days: list[date] = []
+    day = first_day
+
+    while day <= last_day:
+        day_start, day_end = day_bounds(day, timezone)
+
+        day_appointments = [
+            appointment
+            for appointment in appointments
+            if appointment.starts_at < day_end and appointment.ends_at > day_start
+        ]
+        slots = compute_slots(
+            day=day,
+            timezone=timezone,
+            now=now,
+            duration=duration,
+            slot_interval=slot_interval,
+            min_notice=min_notice,
+            capacity=capacity,
+            blocks=blocks_by_weekday.get(day.weekday(), []),
+            appointments=day_appointments,
+        )
+
+        if slots:
+            days.append(day)
+
+        day += timedelta(days=1)
+
+    return days

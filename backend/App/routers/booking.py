@@ -74,3 +74,15 @@ def create_booking_appointment(
     data: BookingAppointmentCreate,
 ) -> BookingAppointmentPublic:
     return service.create_appointment(slug, user, data)
+
+
+@router.get("/days", response_model=list[date])
+def get_booking_days(
+    service: BookingServiceDep,
+    slug: str,
+    service_id: uuid.UUID,
+    provider_id: uuid.UUID | None = None,
+) -> list[date]:
+    return service.get_available_days(
+        slug, service_id=service_id, provider_id=provider_id
+    )
