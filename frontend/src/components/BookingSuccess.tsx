@@ -1,7 +1,7 @@
 import type { BookingAppointment } from "@/types/booking"
 import { formatDay, formatTime } from "@/utils/formatTime"
 import { Card, CardContent } from "@/components/ui/card"
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
 
 interface BookingSuccessProps {
  appointment: BookingAppointment
@@ -12,12 +12,16 @@ interface BookingSuccessProps {
 export const BookingSuccess = ({ appointment, day, timezone }: BookingSuccessProps) => {
  const subtitleRef = useRef<HTMLHeadingElement>(null)
 
+ useEffect(() => {
+  subtitleRef.current?.focus()
+ }, [])
+
  const formattedDay = formatDay(day)
  return (
   <Card className="mt-15">
    <CardContent className="flex flex-col gap-6">
 
-    <h2 ref={subtitleRef} tabIndex={-1} className="text-lg font-semibold">¡Tu cita quedó registrada!</h2>
+    <h2 ref={subtitleRef} tabIndex={-1} className="text-lg font-semibold outline-none">¡Tu cita quedó registrada!</h2>
 
     <div className="rounded-lg border bg-muted/40 p-4 text-center">
      <p className="text-3xl font-bold tracking-widest">{appointment.booking_code}</p>

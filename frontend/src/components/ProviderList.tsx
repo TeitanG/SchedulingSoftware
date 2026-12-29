@@ -20,9 +20,9 @@ export const ProviderList = ({ slug, serviceId, onSelect }: ProviderListProps) =
    .catch(() => setFailed(true))
  }, [slug, serviceId])
 
- if (failed) return <p>No pudimos cargar los proveedores</p>
- if (!providers) return <p>Cargando proveedores...</p>
- if (providers.length === 0) return <p>No hay proveedores para mostrar</p>
+ if (failed) return <p>No pudimos cargar los profesionales</p>
+ if (!providers) return <p>Cargando profesionales...</p>
+ if (providers.length === 0) return <p>No hay profesionales para mostrar</p>
 
  return (
   <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">

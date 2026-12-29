@@ -31,7 +31,7 @@ export const SlotList = ({ slug, serviceId, day, providerId, onSelect, timezone 
  return (
   <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
    {slots.map((slot) => (
-    <Button key={slot.starts_at} type="button" onClick={() => onSelect(slot)}>
+    <Button key={slot.starts_at} type="button" onClick={() => onSelect(slot)} className="h-11">
      {formatTime(slot.starts_at, timezone)}
     </Button>
    ))}

@@ -165,26 +165,29 @@ export function BookingPage() {
         <>
          <Label className='flex items-start gap-2 text-sm' >
           <input type="checkbox"
-           className='mt-0.5 size-4 accent-primary'
+           className='mt-0.5 size-4 accent-primary shrink-0'
            checked={booking.consent}
            onChange={(event) => booking.changeConsent(event.target.checked)}
           />
           Acepto el tratamiento de mis datos personales
          </Label>
          <Button type='button'
-          className="w-full"
+          className="w-full h-11"
           disabled={!booking.consent || booking.confirming}
           onClick={handleConfirm}
-         >Confirmar cita</Button>
+         >{booking.confirming ? 'Confirmando' : 'Confirmar cita'}</Button>
         </>
 
-       ) : <LoginForm onLogin={handleLogin} />
+       ) : <div className='flex flex-col gap-3 border-t pt-4'>
+        <h3 className='font-semibold '>Inicia sesión para confirmar tu cita</h3>
+        <LoginForm onLogin={handleLogin} />
+       </div>
        }
       </>
      )}
 
      {booking.step !== 'service' && (
-      <Button type='button' variant='outline' onClick={booking.back}>Atrás</Button>
+      <Button type='button' variant='outline' onClick={booking.back} className="h-11">Atrás</Button>
      )}
     </CardContent>
    </Card>

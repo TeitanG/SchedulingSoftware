@@ -46,6 +46,7 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
     required
     value={email}
     onChange={(event) => setEmail(event.target.value)}
+    className="h-11"
    />
 
    <Label htmlFor="password">Contraseña</Label>
@@ -56,11 +57,14 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
     required
     value={password}
     onChange={(event) => setPassword(event.target.value)}
+    className="h-11"
    />
 
    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
-   <Button type="submit" disabled={sending}>Entrar</Button>
+   <Button type="submit" disabled={sending} className="h-11">
+    {sending ? 'Entrando' : 'Entrar'}
+   </Button>
 
   </form>
  )
