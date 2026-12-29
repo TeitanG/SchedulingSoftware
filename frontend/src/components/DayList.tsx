@@ -25,9 +25,9 @@ export const DayList = ({ slug, serviceId, providerId, timezone, bookingWindowDa
    .catch(() => setFailed(true))
  }, [slug, serviceId, providerId])
 
- if (failed) return <p>No pudimos cargar los horarios</p>
- if (!availableDays) return <p>Cargando horarios...</p>
- if (availableDays.length === 0) return <p>No hay horarios disponibles</p>
+ if (failed) return <p>No pudimos cargar los días</p>
+ if (!availableDays) return <p>Cargando días...</p>
+ if (availableDays.length === 0) return <p>No hay días disponibles</p>
 
 
  const days: string[] = []
