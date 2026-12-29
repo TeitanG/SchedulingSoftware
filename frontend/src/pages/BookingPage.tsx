@@ -19,6 +19,7 @@ import { createAppointment } from '@/api/booking'
 import { ApiError } from '@/api/errors'
 import { Label } from '@/components/ui/label'
 import { BookingSuccess } from '@/components/BookingSuccess'
+import { RegisterForm } from '@/components/RegisterForm'
 
 
 const STEP_TITLES: Record<BookingStep, string> = {
@@ -179,8 +180,11 @@ export function BookingPage() {
         </>
 
        ) : <div className='flex flex-col gap-3 border-t pt-4'>
-        <h3 className='font-semibold '>Inicia sesión para confirmar tu cita</h3>
-        <LoginForm onLogin={handleLogin} />
+        <h3 className='font-semibold '>{booking.isRegistering ? 'Crea tu cuenta para confirmar tu cita' : "Inicia sesión para confirmar tu cita"}</h3>
+        {booking.isRegistering ? <RegisterForm onLogin={handleLogin} /> : <LoginForm onLogin={handleLogin} />}
+        <Button type='button' variant='link' className='h-11' onClick={() => booking.changeRegistering(!booking.isRegistering)}>
+         {booking.isRegistering ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Créala'}
+        </Button>
        </div>
        }
       </>

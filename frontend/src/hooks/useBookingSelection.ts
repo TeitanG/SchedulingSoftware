@@ -36,6 +36,7 @@ export const useBookingSelection = () => {
  const [confirmError, setConfirmError] = useState<string | null>(null)
  const [consent, setConsent] = useState<boolean>(false)
  const [confirming, setConfirming] = useState<boolean>(false)
+ const [isRegistering, setIsRegistering] = useState(false)
 
 
  const step = getStep(selectedService, selectedProvider, selectedDay, selectedSlot)
@@ -90,15 +91,20 @@ export const useBookingSelection = () => {
  function changeConfirming(confirm: boolean) {
   setConfirming(confirm)
  }
+ function changeRegistering(registering: boolean) {
+  setIsRegistering(registering)
+ }
 
  return {
   appointment,
   back,
   changeConfirming,
   changeConsent,
+  changeRegistering,
   confirmError,
   confirming,
   consent,
+  isRegistering,
   saveAppointment,
   selectDay,
   selectedDay,

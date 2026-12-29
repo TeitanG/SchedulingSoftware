@@ -54,10 +54,10 @@ frontend/                             ← React 19 + TypeScript + Vite + ESLint 
 └── src/                              ← main.tsx (arranque + BrowserRouter), App.tsx (rutas), index.css
     ├── types/booking.ts              ← tipos copiados a mano de los schemas Booking...Public
     ├── api/booking.ts                ← todas las llamadas a la API; si la respuesta no es ok, lanzan ApiError
-    ├── api/auth.ts                   ← login (devuelve el access token); sus tipos, en types/auth.ts
+    ├── api/auth.ts                   ← login (devuelve el access token) y register (crea la cuenta); sus tipos, en types/auth.ts
     ├── api/errors.ts                 ← ApiError (Error con el status HTTP, para distinguir un 404 de otros fallos)
     ├── pages/                        ← una página por URL: HomePage (/), BookingPage (/book/:slug), NotFoundPage (*, y negocio inexistente)
-    ├── components/                   ← Layout (cabecera + <Outlet />) y piezas de una página (ServiceList, ProviderList, DayList, SlotList, StepProgress (barra de pasos), SelectionLine (lo ya elegido), BookingSummary (resumen antes de confirmar), LoginForm (login dentro del paso Confirmar), BookingSuccess (cita creada, con el booking_code), BookingPageSkeleton)
+    ├── components/                   ← Layout (cabecera + <Outlet />) y piezas de una página (ServiceList, ProviderList, DayList, SlotList, StepProgress (barra de pasos), SelectionLine (lo ya elegido), BookingSummary (resumen antes de confirmar), LoginForm y RegisterForm (entrar o crear cuenta dentro del paso Confirmar), BookingSuccess (cita creada, con el booking_code), BookingPageSkeleton)
     │   └── ui/                       ← componentes de shadcn (button, card, input, label, skeleton): generados, se importan con @/components/ui/...
     ├── hooks/                        ← hooks propios de la página de reserva: useBusiness (carga el negocio) y useBookingSelection (lo elegido, el paso actual con getStep, select... y Atrás; también STEPS, la lista de pasos de la barra)
     ├── lib/utils.ts                  ← cn() para combinar clases de Tailwind (lo usa shadcn)
