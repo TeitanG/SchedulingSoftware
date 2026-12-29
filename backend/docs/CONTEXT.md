@@ -1,6 +1,6 @@
 Contexto del proyecto: SchedulingSoftware (backend)
 
-    Documento para retomar el trabajo en una conversación nueva o para que alguien nuevo entienda el proyecto. Última actualización: 2026-12-28. Las decisiones de diseño y su motivo están en docs/DECISIONS.md.
+    Documento para retomar el trabajo en una conversación nueva o para que alguien nuevo entienda el proyecto. Última actualización: 2026-12-29. Las decisiones de diseño y su motivo están en docs/DECISIONS.md.
 
 1. Qué es
 
@@ -162,6 +162,8 @@ El detalle de cada paso está en la lista personal de pendientes (docs/TODO.md, 
     Frontend: después de la página de reserva (en curso), el panel del negocio, que necesita antes el refresh token.
 
 8. Comandos del día a día
+
+Todo a la vez (desde la raíz del repo, en PowerShell): .\dev.ps1 arranca Docker, la base de datos, la API y el frontend en una sola terminal; Ctrl+C para la API y el frontend (la base de datos sigue). No aplica migraciones ni instala dependencias.
 
 Para montar el proyecto desde cero en otro computador (Git, Python 3.13, Docker, .env, migraciones): docs/clonegit.md (guía personal, fuera de Git).
 

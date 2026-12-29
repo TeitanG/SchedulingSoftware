@@ -245,6 +245,12 @@ The API runs at `http://localhost:8000` and its documentation at `http://localho
 
 ## Development
 
+On Windows, once the setup above is done and `npm install` has been run in `frontend/`, one PowerShell command starts the database, the API and the frontend in a single terminal (Ctrl+C stops the API and the frontend):
+
+```powershell
+.\dev.ps1
+```
+
 Development tools (Ruff, Pyright, pytest) are kept separate from the runtime dependencies. From `backend/`, with the virtual environment active:
 
 ```bash
