@@ -1,10 +1,10 @@
 Contexto del proyecto: SchedulingSoftware (backend)
 
-    Documento para retomar el trabajo en una conversación nueva o para que alguien nuevo entienda el proyecto. Última actualización: 2026-12-23. Las decisiones de diseño y su motivo están en docs/DECISIONS.md.
+    Documento para retomar el trabajo en una conversación nueva o para que alguien nuevo entienda el proyecto. Última actualización: 2026-12-28. Las decisiones de diseño y su motivo están en docs/DECISIONS.md.
 
 1. Qué es
 
-Software de agendamiento de citas (negocios, proveedores, servicios, horarios y citas). Es un proyecto de aprendizaje con objetivo de convertirse en producto (modelo de negocio: licencia vitalicia + cuota de mantenimiento). El backend se migró de MongoDB a PostgreSQL. El frontend (React + TypeScript + Vite) está empezando por la página de reserva: en frontend/ hay una home (/) donde se escribe el slug, un layout común con cabecera y modo oscuro (Tailwind + shadcn) y una página 404. La ruta /book/:slug muestra el negocio (con skeleton mientras carga, y la 404 si no existe), sus servicios con precio, los profesionales del servicio elegido y los días y las horas (DayList, SlotList), cada paso en su sección con título; ya es un formulario por pasos (una pregunta por pantalla, barra de progreso con checkpoints y la caja del paso en una Card; ver DECISIONS.md). Faltan servicios y profesionales en horizontal con animaciones (y otras ideas de animación en la sección 10 del TODO), juntar día y hora en un paso (propuesta), los días sin huecos en gris (ruta nueva /days, por decidir), el login y confirmar. Estado del 2026-12-21: ver "Retomar aquí" en TODO.md.
+Software de agendamiento de citas (negocios, proveedores, servicios, horarios y citas). Es un proyecto de aprendizaje con objetivo de convertirse en producto (modelo de negocio: licencia vitalicia + cuota de mantenimiento). El backend se migró de MongoDB a PostgreSQL. El frontend (React + TypeScript + Vite) está empezando por la página de reserva: en frontend/ hay una home (/) donde se escribe el slug, un layout común con cabecera y modo oscuro (Tailwind + shadcn) y una página 404. La ruta /book/:slug muestra el negocio (con skeleton mientras carga, y la 404 si no existe), sus servicios con precio, los profesionales del servicio elegido y los días y las horas (DayList, SlotList), cada paso en su sección con título; ya es un formulario por pasos (una pregunta por pantalla, barra de progreso con checkpoints y la caja del paso en una Card; ver DECISIONS.md). Servicios y profesionales ya van en tarjetas horizontales; sobre la tarjeta del paso se ve lo ya elegido y el foco pasa al título al cambiar de paso (2026-12-28). Faltan las animaciones (sección 10 del TODO), juntar día y hora en un paso (propuesta), los días sin huecos en gris (ruta nueva /days, por decidir). El login, el consentimiento y confirmar la cita funcionan desde el 2026-12-28: la página reserva de principio a fin con cuenta. Estado del 2026-12-28: ver "Retomar aquí" en TODO.md.
 2. Stack y versiones
 Pieza	Versión / detalle
 Python	3.13 (venv en backend/venv)
@@ -54,9 +54,10 @@ frontend/                             ← React 19 + TypeScript + Vite + ESLint 
 └── src/                              ← main.tsx (arranque + BrowserRouter), App.tsx (rutas), index.css
     ├── types/booking.ts              ← tipos copiados a mano de los schemas Booking...Public
     ├── api/booking.ts                ← todas las llamadas a la API; si la respuesta no es ok, lanzan ApiError
+    ├── api/auth.ts                   ← login (devuelve el access token); sus tipos, en types/auth.ts
     ├── api/errors.ts                 ← ApiError (Error con el status HTTP, para distinguir un 404 de otros fallos)
     ├── pages/                        ← una página por URL: HomePage (/), BookingPage (/book/:slug), NotFoundPage (*, y negocio inexistente)
-    ├── components/                   ← Layout (cabecera + <Outlet />) y piezas de una página (ServiceList, ProviderList, DayList, SlotList, StepProgress (barra de pasos), BookingPageSkeleton)
+    ├── components/                   ← Layout (cabecera + <Outlet />) y piezas de una página (ServiceList, ProviderList, DayList, SlotList, StepProgress (barra de pasos), SelectionLine (lo ya elegido), BookingSummary (resumen antes de confirmar), LoginForm (login dentro del paso Confirmar), BookingSuccess (cita creada, con el booking_code), BookingPageSkeleton)
     │   └── ui/                       ← componentes de shadcn (button, card, input, label, skeleton): generados, se importan con @/components/ui/...
     ├── hooks/                        ← hooks propios de la página de reserva: useBusiness (carga el negocio) y useBookingSelection (lo elegido, el paso actual con getStep, select... y Atrás; también STEPS, la lista de pasos de la barra)
     ├── lib/utils.ts                  ← cn() para combinar clases de Tailwind (lo usa shadcn)
@@ -225,5 +226,7 @@ En psql: \dt, \d tabla, \dT, \x, \q. Las consultas SQL terminan en ;.
     Frontend: return con el JSX en la línea siguiente devuelve undefined (página en blanco, sin error): siempre return ( en la misma línea.
     Frontend: un import con otras mayúsculas que el archivo (./components/layout para Layout.tsx) funciona en Windows y falla en Linux (servidor): TypeScript lo marca con TS1261.
     Frontend: @ es src/, hay que escribir el camino completo desde ahí (@/components/ui/skeleton). Si el editor marca error y tsc -b no, comprobar con npx tsc -b --force (caché).
+    Frontend: HTMLHeadElement es <head> y HTMLHeadingElement es <h1>…<h6>: un ref a un título usa el segundo.
+    Frontend: los hooks (useRef, useEffect…) van antes de cualquier return temprano del componente.
     Frontend: mirar de dónde viene un import automático; hay dos Button (@base-ui sin estilos y @/components/ui con shadcn).
 

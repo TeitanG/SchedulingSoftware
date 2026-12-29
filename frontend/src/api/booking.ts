@@ -1,4 +1,4 @@
-import type { BookingBusiness, BookingProvider, BookingService, BookingSlot } from "@/types/booking";
+import type { BookingAppointment, BookingAppointmentCreate, BookingBusiness, BookingProvider, BookingService, BookingSlot } from "@/types/booking";
 import { ApiError } from "./errors";
 
 const API_URL = import.meta.env.VITE_API_URL
@@ -61,4 +61,24 @@ export const getSlots = async (slug: string, serviceId: string, day: string, pro
 
  return response.json()
 
+}
+
+export const createAppointment = async (
+ slug: string,
+ token: string,
+ data: BookingAppointmentCreate): Promise<BookingAppointment> => {
+
+ const response = await fetch(`${API_URL}/book/${encodeURIComponent(slug)}/appointments`, {
+  method: 'POST',
+  headers: {
+   'Content-Type': 'application/json',
+   Authorization: `Bearer ${token}`
+  },
+  body: JSON.stringify(data)
+ })
+
+ if (!response.ok) {
+  throw new ApiError(response.status)
+ }
+ return response.json()
 }

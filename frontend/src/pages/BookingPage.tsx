@@ -7,16 +7,48 @@ import { Button } from '@/components/ui/button'
 import { useBusiness } from '@/hooks/useBusiness'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { useParams } from 'react-router'
-import { useBookingSelection } from '@/hooks/useBookingSelection'
+import { useBookingSelection, type BookingStep } from '@/hooks/useBookingSelection'
 import { StepProgress } from '@/components/StepProgress'
 import { Card, CardContent } from '@/components/ui/card'
 import { formatPhone } from '@/utils/formatPhone'
 import { BookingSummary } from '@/components/BookingSummary'
+import { SelectionLine } from '@/components/SelectionLine'
+import { useEffect, useRef } from 'react'
+import { LoginForm } from '@/components/LoginForm'
+import { createAppointment } from '@/api/booking'
+import { ApiError } from '@/api/errors'
+import { Label } from '@/components/ui/label'
+import { BookingSuccess } from '@/components/BookingSuccess'
+
+
+const STEP_TITLES: Record<BookingStep, string> = {
+ service: 'Elige un servicio',
+ provider: 'Elige un profesional',
+ day: 'Elige un día',
+ slot: 'Elige una hora',
+ confirm: "Revisa tu cita"
+}
 
 export function BookingPage() {
  const { slug } = useParams()
  const { business, failed, notFound } = useBusiness(slug)
  const booking = useBookingSelection()
+ const titleRef = useRef<HTMLHeadingElement>(null)
+ const previousStep = useRef(booking.step)
+
+ const handleLogin = (newToken: string) => {
+  booking.selectToken(newToken)
+  booking.showConfirmError(null)
+  titleRef.current?.focus()
+ }
+
+ useEffect(() => {
+  if (previousStep.current === booking.step) return
+
+  previousStep.current = booking.step
+  titleRef.current?.focus()
+ }, [booking.step])
+
  if (!slug) {
   return <p>Enviar un slug válido</p>
  }
@@ -24,6 +56,43 @@ export function BookingPage() {
  if (notFound) return <NotFoundPage />
  if (failed) return <p>No pudimos cargar el negocio. Inténtalo de nuevo en unos minutos</p>
  if (!business) return <BookingPageSkeleton />
+
+ const handleConfirm = async () => {
+  const { selectedService, selectedProvider, selectedSlot } = booking
+
+  if (!booking.token || !selectedService || !selectedProvider || !selectedSlot) return
+
+  booking.showConfirmError(null)
+  try {
+   booking.changeConfirming(true)
+   const created = await createAppointment(slug, booking.token, {
+    provider_id: selectedProvider.id,
+    service_id: selectedService.id,
+    starts_at: selectedSlot.starts_at,
+    consent: booking.consent
+   })
+   booking.saveAppointment(created)
+  } catch (err) {
+   if (err instanceof ApiError && err.status === 401) {
+    booking.selectToken(null)
+    booking.showConfirmError('Tu sesión expiró. Inicia sesión de nuevo')
+   } else {
+    booking.showConfirmError('No pudimos confirmar la cita. Inténtalo de nuevo')
+   }
+  } finally {
+   booking.changeConfirming(false)
+  }
+ }
+
+ if (booking.appointment && booking.selectedDay) {
+  return (
+   <BookingSuccess
+    appointment={booking.appointment}
+    day={booking.selectedDay}
+    timezone={business.timezone}
+   />
+  )
+ }
 
  return (
   <div className='mt-15 flex flex-col gap-6 rounded-2xl border bg-card/40 p-6 shadow-sm'>
@@ -36,20 +105,22 @@ export function BookingPage() {
    </header>
 
    <StepProgress current={booking.step} />
+   {booking.step !== 'confirm' &&
+    <SelectionLine day={booking.selectedDay} provider={booking.selectedProvider} service={booking.selectedService} />
+   }
 
    <Card>
     <CardContent className='flex flex-col gap-4'>
+     <h2 ref={titleRef} tabIndex={-1} className='text-lg font-semibold outline-none'>{STEP_TITLES[booking.step]}</h2>
 
      {booking.step === 'service' && (
       <section>
-       <h2 className='mb-3 text-lg font-semibold'>Elige un servicio</h2>
        <ServiceList slug={slug} currency={business.currency} onSelect={booking.selectService} />
       </section>
      )}
 
      {booking.step === 'provider' && booking.selectedService && (
       <section>
-       <h2 className='mb-3 text-lg font-semibold'>Elige un profesional</h2>
        <ProviderList
         slug={slug}
         serviceId={booking.selectedService.id}
@@ -59,7 +130,6 @@ export function BookingPage() {
 
      {booking.step === 'day' && (
       <section>
-       <h2 className='mb-3 text-lg font-semibold'>Elige un día</h2>
        <DayList
         timezone={business.timezone}
         bookingWindowDays={business.booking_window_days}
@@ -69,7 +139,6 @@ export function BookingPage() {
 
      {booking.step === 'slot' && booking.selectedProvider && booking.selectedDay && booking.selectedService && (
       <section>
-       <h2 className='mb-3 text-lg font-semibold'>Elige una hora</h2>
        <SlotList
         slug={slug}
         timezone={business.timezone}
@@ -82,15 +151,38 @@ export function BookingPage() {
      )}
 
      {booking.step === 'confirm' && booking.selectedProvider && booking.selectedDay && booking.selectedService && booking.selectedSlot && (
-      <BookingSummary
-       currency={business.currency}
-       day={booking.selectedDay}
-       provider={booking.selectedProvider}
-       service={booking.selectedService}
-       slot={booking.selectedSlot}
-       timezone={business.timezone}
-      />
+      <>
+       <BookingSummary
+        currency={business.currency}
+        day={booking.selectedDay}
+        provider={booking.selectedProvider}
+        service={booking.selectedService}
+        slot={booking.selectedSlot}
+        timezone={business.timezone}
+       />
+       {booking.confirmError && <p role='alert' className='text-sm text-destructive'>{booking.confirmError}</p>}
+       {booking.token ? (
+        <>
+         <Label className='flex items-start gap-2 text-sm' >
+          <input type="checkbox"
+           className='mt-0.5 size-4 accent-primary'
+           checked={booking.consent}
+           onChange={(event) => booking.changeConsent(event.target.checked)}
+          />
+          Acepto el tratamiento de mis datos personales
+         </Label>
+         <Button type='button'
+          className="w-full"
+          disabled={!booking.consent || booking.confirming}
+          onClick={handleConfirm}
+         >Confirmar cita</Button>
+        </>
+
+       ) : <LoginForm onLogin={handleLogin} />
+       }
+      </>
      )}
+
      {booking.step !== 'service' && (
       <Button type='button' variant='outline' onClick={booking.back}>Atrás</Button>
      )}

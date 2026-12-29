@@ -1,4 +1,4 @@
-import type { BookingService, BookingProvider, BookingSlot } from "@/types/booking"
+import type { BookingService, BookingProvider, BookingSlot, BookingAppointment } from "@/types/booking"
 import { useState } from "react"
 
 export type BookingStep = 'service' | 'provider' | 'day' | 'slot' | 'confirm'
@@ -11,9 +11,6 @@ export const STEPS: { key: BookingStep; label: string }[] = [
  { key: 'slot', label: 'Hora' },
  { key: 'confirm', label: 'Confirmar' },
 ]
-
-
-
 
 export function getStep(
  service: BookingService | null,
@@ -34,6 +31,12 @@ export const useBookingSelection = () => {
  const [selectedProvider, setSelectedProvider] = useState<BookingProvider | null>(null)
  const [selectedDay, setSelectedDay] = useState<string | null>(null)
  const [selectedSlot, setSelectedSlot] = useState<BookingSlot | null>(null)
+ const [token, setToken] = useState<string | null>(null)
+ const [appointment, setAppointment] = useState<BookingAppointment | null>(null)
+ const [confirmError, setConfirmError] = useState<string | null>(null)
+ const [consent, setConsent] = useState<boolean>(false)
+ const [confirming, setConfirming] = useState<boolean>(false)
+
 
  const step = getStep(selectedService, selectedProvider, selectedDay, selectedSlot)
 
@@ -53,6 +56,7 @@ export const useBookingSelection = () => {
 
    case 'confirm':
     setSelectedSlot(null)
+    setConfirmError(null)
     break
   }
  }
@@ -71,19 +75,46 @@ export const useBookingSelection = () => {
  function selectProvider(provider: BookingProvider) {
   setSelectedProvider(provider)
  }
+ function selectToken(token: string | null) {
+  setToken(token)
+ }
+ function saveAppointment(appointment: BookingAppointment) {
+  setAppointment(appointment)
+ }
+ function showConfirmError(confirmError: string | null) {
+  setConfirmError(confirmError)
+ }
+ function changeConsent(consent: boolean) {
+  setConsent(consent)
+ }
+ function changeConfirming(confirm: boolean) {
+  setConfirming(confirm)
+ }
 
  return {
+  appointment,
+  back,
+  changeConfirming,
+  changeConsent,
+  confirmError,
+  confirming,
+  consent,
+  saveAppointment,
+  selectDay,
   selectedDay,
   selectedProvider,
   selectedService,
   selectedSlot,
-  step,
-  back,
+  selectProvider,
   selectService,
-  selectDay,
   selectSlot,
-  selectProvider
+  selectToken,
+  showConfirmError,
+  step,
+  token,
  }
 }
+
+
 
 

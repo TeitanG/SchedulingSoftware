@@ -1,7 +1,6 @@
 import type { BookingProvider, BookingService, BookingSlot, Currency } from "@/types/booking"
 import { formatPrice } from "@/utils/formatPrice"
 import { formatDay, formatTime } from "@/utils/formatTime"
-import { Button } from "@/components/ui/button"
 
 interface BookingSummaryProps {
  service: BookingService
@@ -17,8 +16,6 @@ export const BookingSummary = ({ service, provider, day, slot, currency, timezon
  const formattedDay = formatDay(day)
  return (
   <section>
-   <h2 className="mb-3 text-lg font-semibold">Revisa tu cita</h2>
-
    <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm items-baseline">
 
     <dt className="text-muted-foreground">Servicio</dt>
@@ -47,12 +44,7 @@ export const BookingSummary = ({ service, provider, day, slot, currency, timezon
       {formatPrice(service.price_amount, currency)}
      </dd>
     </div>
-   </dl>
-   <Button type="button"
-    className="mt-4 w-full"
-   >
-    Confirmar cita
-   </Button>
+   </dl>  
   </section>
  )
 }
