@@ -104,11 +104,10 @@ export function BookingPage() {
   }
  }
 
- if (booking.appointment && booking.selectedDay && booking.selectedService) {
+ if (booking.appointment && booking.selectedService) {
   return (
    <BookingSuccess
     appointment={booking.appointment}
-    day={booking.selectedDay}
     business={business}
     service={booking.selectedService}
     onReset={booking.reset}
@@ -202,7 +201,7 @@ export function BookingPage() {
           className="w-full h-11"
           disabled={(booking.consentRequired && !booking.consent) || booking.confirming}
           onClick={handleConfirm}
-         >{booking.confirming ? 'Confirmando' : 'Confirmar cita'}</Button>
+         >{booking.confirming ? 'Reservando' : 'Reservar cita'}</Button>
 
 
         </>
@@ -219,7 +218,12 @@ export function BookingPage() {
      )}
 
      {booking.step !== 'service' && (
-      <Button type='button' variant='outline' onClick={booking.back} className="h-11">Atrás</Button>
+      <Button type='button' variant='outline'
+       onClick={booking.back} className="h-11"
+       disabled={booking.confirming}
+      >
+       Atrás
+      </Button>
      )}
     </CardContent>
    </Card>

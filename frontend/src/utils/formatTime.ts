@@ -34,3 +34,8 @@ export const formatDay = (day: string) => {
   month: format({ month: 'short' }),
  }
 }
+
+export const dayIn = (isoString: string, timezone: string): string => {
+ const formatter = new Intl.DateTimeFormat('en-CA', { timeZone: timezone })
+ return formatter.format(new Date(isoString))
+}

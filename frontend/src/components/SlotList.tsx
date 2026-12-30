@@ -29,7 +29,7 @@ export const SlotList = ({ slug, serviceId, day, providerId, onSelect, timezone 
  if (slots.length === 0) return <p>No hay horarios disponibles</p>
 
  return (
-  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+  <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-3 sm:grid-cols-4">
    {slots.map((slot) => (
     <Button key={slot.starts_at} type="button" onClick={() => onSelect(slot)} className="h-11">
      {formatTime(slot.starts_at, timezone)}

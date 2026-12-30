@@ -61,7 +61,7 @@ frontend/                             ← React 19 + TypeScript + Vite + ESLint 
     │   └── ui/                       ← componentes de shadcn (button, card, input, label, skeleton): generados, se importan con @/components/ui/...
     ├── hooks/                        ← hooks propios de la página de reserva: useBusiness (carga el negocio) y useBookingSelection (lo elegido, el paso actual con getStep, select... y Atrás; también STEPS, la lista de pasos de la barra)
     ├── lib/utils.ts                  ← cn() para combinar clases de Tailwind (lo usa shadcn)
-    └── utils/                        ← formatPrice.ts (precio con Intl.NumberFormat: COP sin decimales, USD en centavos) y formatTime.ts (todayIn, addDays, formatTime: fechas y horas en la zona del negocio) y formatPhone.ts (teléfono legible con libphonenumber-js)
+    └── utils/                        ← formatPrice.ts (precio con Intl.NumberFormat: COP sin decimales, USD en centavos) y formatTime.ts (todayIn, dayIn, addDays, formatTime: fechas y horas en la zona del negocio) y formatPhone.ts (teléfono legible con libphonenumber-js)
 
 Ya no quedan archivos de Mongo.
 4. El patrón de cada entidad
