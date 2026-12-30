@@ -27,8 +27,11 @@ SECRET_KEY=<generar con secrets.token_urlsafe(); nunca en Git>
 ACCESS_TOKEN_EXPIRE_MINUTES=10
 ALGORITHM=HS256
 CORS_ORIGINS=["http://localhost:5173"]
+SMTP_HOST=localhost
+SMTP_PORT=1025
+EMAIL_FROM=agenda@example.com
 
-La plantilla está en backend/.env.example. La app no arranca si faltan DATABASE_URL, SECRET_KEY o ALGORITHM. Sin CORS_ORIGINS arranca, pero ningún frontend puede llamarla desde el navegador.
+La plantilla está en backend/.env.example. La app no arranca si faltan DATABASE_URL, SECRET_KEY, ALGORITHM, SMTP_HOST, SMTP_PORT o EMAIL_FROM. Sin CORS_ORIGINS arranca, pero ningún frontend puede llamarla desde el navegador.
 
 El puerto es 5433 porque el 5432 daba problemas en Windows (probablemente otro Postgres local).
 3. Estructura
@@ -45,6 +48,7 @@ backend/
     │   ├── engine.py                 ← engine + get_session()
     │   └── models/                   ← un archivo por entidad + common.py + auth.py (LoginRequest, TokenResponse)
     ├── repositories/                 ← un archivo por entidad: clase abstracta (ABC) + implementación SQL<X>Repository
+    ├── notifications/                ← Notifier (contrato, ABC) y EmailNotifier (smtplib)
     ├── service/                      ← lógica de negocio, un archivo por entidad + auth.py + errors.py + permissions.py
     ├── dependencies/dependencies.py  ← SessionDep, los <X>ServiceDep, CurrentUserDep, PlatformAdminDep, SelfDep / SelfOrPlatformAdminDep y MemberDep / AdminDep / OwnerDep / ProviderOrAdminDep
     └── routers/                      ← un router por entidad + auth.py; __init__.py decide cuáles se incluyen
@@ -158,7 +162,7 @@ El detalle de cada paso está en la lista personal de pendientes (docs/TODO.md, 
 7. Pendiente para más adelante
 
     Verificación de email (con ella, la comprobación del email verificado en POST /businesses; la creación pública ya está hecha) y notificaciones (email primero).
-    Tests con pytest: hechos los de compute_slots y compute_available_days (tests/test_slots.py) y needs_consent (tests/test_customer.py); faltan los de servicios y rutas.
+    Tests con pytest: hechos los de compute_slots y compute_available_days (tests/test_slots.py) y needs_consent (tests/test_customer.py) y EmailNotifier (tests/test_notifier.py, con un servidor SMTP falso); faltan los de servicios y rutas.
     Restricción de solapamiento de disponibilidades a nivel de base de datos (opcional, avanzado).
     Pagos (licencia + mantenimiento): tablas futuras, no afectan al esquema actual.
     Frontend: después de la página de reserva (en curso), el panel del negocio, que necesita antes el refresh token.

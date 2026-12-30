@@ -1,11 +1,16 @@
-import smtplib
-from email.message import EmailMessage
+from App.config import get_settings
+from App.notifications.notifier import EmailNotifier
 
-message = EmailMessage()
-message["From"] = "agenda@example.com"
-message["to"] = "eva.sol@example.com"
-message["Subject"] = "¿Vas a venir a tu cita?"
-message.set_content("Hola eva, tu cita es mañana a las 2:00 p.m.")
+settings = get_settings()
 
-with smtplib.SMTP("localhost", 1025) as server:
-    server.send_message(message)
+notifier = EmailNotifier(
+    host=settings.smtp_host,
+    port=settings.smtp_port,
+    sender=settings.email_from,
+)
+
+notifier.send(
+    to="eva.sol@example.com",
+    subject="¿Vas a venir a tu cita?",
+    body="Hola Eva, tu cita es mañana a las 2:00 p. m.",
+)

@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     secret_key: str
     access_token_expire_minutes: int = 10
     algorithm: str
+    smtp_host: str
+    smtp_port: int
+    email_from: str
 
     cors_origins: list[str] = []
 
