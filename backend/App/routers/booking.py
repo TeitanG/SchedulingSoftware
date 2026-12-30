@@ -14,7 +14,10 @@ from App.db.models.booking import (
 )
 from App.db.models.business import Business
 from App.db.models.service import Service
-from App.dependencies.dependencies import BookingServiceDep, CurrentUserDep
+from App.dependencies.dependencies import (
+    BookingServiceDep,
+    CurrentUserDep,
+)
 
 router = APIRouter(prefix="/book/{slug}", tags=["Booking"])
 
@@ -86,3 +89,8 @@ def get_booking_days(
     return service.get_available_days(
         slug, service_id=service_id, provider_id=provider_id
     )
+
+
+@router.get("/consent")
+def get_consent(service: BookingServiceDep, slug: str, user: CurrentUserDep) -> bool:
+    return service.is_consent_required(slug=slug, user=user)

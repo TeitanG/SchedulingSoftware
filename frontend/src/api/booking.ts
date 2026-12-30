@@ -1,5 +1,5 @@
 import type { BookingAppointment, BookingAppointmentCreate, BookingBusiness, BookingProvider, BookingService, BookingSlot } from "@/types/booking";
-import { ApiError } from "./errors";
+import { ApiError, toApiError } from "./errors";
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -78,7 +78,7 @@ export const createAppointment = async (
  })
 
  if (!response.ok) {
-  throw new ApiError(response.status)
+  throw await toApiError(response)
  }
  return response.json()
 }
@@ -95,6 +95,20 @@ export const getAvailableDays = async (
  })
 
  const response = await fetch(`${API_URL}/book/${encodeURIComponent(slug)}/days?${params}`)
+ if (!response.ok) {
+  throw new ApiError(response.status)
+ }
+ return response.json()
+}
+
+export const getConsent = async (slug: string, token: string): Promise<boolean> => {
+
+ const response = await fetch(`${API_URL}/book/${encodeURIComponent(slug)}/consent`, {
+  headers: { Authorization: `Bearer ${token}` }
+ }
+
+ )
+
  if (!response.ok) {
   throw new ApiError(response.status)
  }

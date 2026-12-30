@@ -1,15 +1,19 @@
-import type { BookingAppointment } from "@/types/booking"
+import type { BookingAppointment, BookingBusiness, BookingService } from "@/types/booking"
 import { formatDay, formatTime } from "@/utils/formatTime"
 import { Card, CardContent } from "@/components/ui/card"
 import { useEffect, useRef } from "react"
+import { formatPrice } from "@/utils/formatPrice"
+import { Button } from "@/components/ui/button"
 
 interface BookingSuccessProps {
  appointment: BookingAppointment
  day: string
- timezone: string
+ business: BookingBusiness
+ service: BookingService
+ onReset: () => void
 }
 
-export const BookingSuccess = ({ appointment, day, timezone }: BookingSuccessProps) => {
+export const BookingSuccess = ({ appointment, day, business, service, onReset }: BookingSuccessProps) => {
  const subtitleRef = useRef<HTMLHeadingElement>(null)
 
  useEffect(() => {
@@ -30,6 +34,16 @@ export const BookingSuccess = ({ appointment, day, timezone }: BookingSuccessPro
 
     <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm items-baseline">
 
+     <dt className="text-muted-foreground">Negocio</dt>
+     <dd className="text-right font-medium"> {business.name}</dd>
+
+     {business.address && (
+      <>
+       <dt className="text-muted-foreground">Dirección</dt>
+       <dd className="text-right font-medium">{business.address}</dd>
+      </>
+     )}
+
      <dt className="text-muted-foreground">Servicio</dt>
      <dd className="text-right font-medium">{appointment.service_name}</dd>
 
@@ -40,9 +54,13 @@ export const BookingSuccess = ({ appointment, day, timezone }: BookingSuccessPro
      <dd className="text-right font-medium">{formattedDay.weekday} {formattedDay.dayNumber} {formattedDay.month}</dd>
 
      <dt className="text-muted-foreground">Hora</dt>
-     <dd className="text-right font-medium">{formatTime(appointment.starts_at, timezone)}</dd>
+     <dd className="text-right font-medium">{formatTime(appointment.starts_at, business.timezone)}</dd>
 
+     <dt className="text-muted-foreground">Precio</dt>
+     <dd className="text-right font-semibold">{formatPrice(service.price_amount, business.currency)}</dd>
     </dl>
+
+    <Button type="button" variant='outline' onClick={onReset} className='h-11'>Reservar otra cita</Button>
 
    </CardContent>
   </Card >

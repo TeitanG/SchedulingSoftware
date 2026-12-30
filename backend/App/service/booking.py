@@ -348,3 +348,10 @@ class BookingService:
             timezone=business.timezone,
             now=now,
         )
+
+    def is_consent_required(self, *, slug: str, user: User) -> bool:
+        business = self.get_business(slug)
+
+        return self.customer_service.is_consent_required(
+            business_id=business.id, user_id=user.id
+        )

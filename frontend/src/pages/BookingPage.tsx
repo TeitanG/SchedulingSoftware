@@ -15,7 +15,7 @@ import { BookingSummary } from '@/components/BookingSummary'
 import { SelectionLine } from '@/components/SelectionLine'
 import { useEffect, useRef } from 'react'
 import { LoginForm } from '@/components/LoginForm'
-import { createAppointment } from '@/api/booking'
+import { createAppointment, getConsent } from '@/api/booking'
 import { ApiError } from '@/api/errors'
 import { Label } from '@/components/ui/label'
 import { BookingSuccess } from '@/components/BookingSuccess'
@@ -30,6 +30,8 @@ const STEP_TITLES: Record<BookingStep, string> = {
  confirm: "Revisa tu cita"
 }
 
+const SLOT_TAKEN_ERRORS = ['This time is not available', 'No capacity available']
+
 export function BookingPage() {
  const { slug } = useParams()
  const { business, failed, notFound } = useBusiness(slug)
@@ -37,8 +39,17 @@ export function BookingPage() {
  const titleRef = useRef<HTMLHeadingElement>(null)
  const previousStep = useRef(booking.step)
 
- const handleLogin = (newToken: string) => {
+ const handleLogin = async (newToken: string) => {
+  if (!slug) return
+  try {
+   booking.changeConsentRequired(await getConsent(slug, newToken))
+
+  } catch {
+   booking.changeConsentRequired(true)
+  }
+
   booking.selectToken(newToken)
+  booking.changeRegistering(false)
   booking.showConfirmError(null)
   titleRef.current?.focus()
  }
@@ -64,6 +75,7 @@ export function BookingPage() {
   if (!booking.token || !selectedService || !selectedProvider || !selectedSlot) return
 
   booking.showConfirmError(null)
+
   try {
    booking.changeConfirming(true)
    const created = await createAppointment(slug, booking.token, {
@@ -73,11 +85,18 @@ export function BookingPage() {
     consent: booking.consent
    })
    booking.saveAppointment(created)
+   booking.changeConsentRequired(false)
   } catch (err) {
    if (err instanceof ApiError && err.status === 401) {
     booking.selectToken(null)
     booking.showConfirmError('Tu sesión expiró. Inicia sesión de nuevo')
-   } else {
+   } else if (err instanceof ApiError && err.detail && SLOT_TAKEN_ERRORS.includes(err.detail)) {
+    booking.back()
+    booking.showConfirmError('Esa hora ya no está disponible. Elige otra')
+   } else if (err instanceof ApiError && err.status === 409) {
+    booking.showConfirmError('No pudimos confirmar la cita. Comunícate con el negocio')
+   }
+   else {
     booking.showConfirmError('No pudimos confirmar la cita. Inténtalo de nuevo')
    }
   } finally {
@@ -85,12 +104,14 @@ export function BookingPage() {
   }
  }
 
- if (booking.appointment && booking.selectedDay) {
+ if (booking.appointment && booking.selectedDay && booking.selectedService) {
   return (
    <BookingSuccess
     appointment={booking.appointment}
     day={booking.selectedDay}
-    timezone={business.timezone}
+    business={business}
+    service={booking.selectedService}
+    onReset={booking.reset}
    />
   )
  }
@@ -113,6 +134,7 @@ export function BookingPage() {
    <Card>
     <CardContent className='flex flex-col gap-4'>
      <h2 ref={titleRef} tabIndex={-1} className='text-lg font-semibold outline-none'>{STEP_TITLES[booking.step]}</h2>
+     {booking.confirmError && <p role='alert' className='text-sm text-destructive'>{booking.confirmError}</p>}
 
      {booking.step === 'service' && (
       <section>
@@ -164,22 +186,25 @@ export function BookingPage() {
         slot={booking.selectedSlot}
         timezone={business.timezone}
        />
-       {booking.confirmError && <p role='alert' className='text-sm text-destructive'>{booking.confirmError}</p>}
        {booking.token ? (
         <>
-         <Label className='flex items-start gap-2 text-sm' >
-          <input type="checkbox"
-           className='mt-0.5 size-4 accent-primary shrink-0'
-           checked={booking.consent}
-           onChange={(event) => booking.changeConsent(event.target.checked)}
-          />
-          Acepto el tratamiento de mis datos personales
-         </Label>
+         {booking.consentRequired && (
+          <Label className='flex items-start gap-2 text-sm' >
+           <input type="checkbox"
+            className='mt-0.5 size-4 accent-primary shrink-0'
+            checked={booking.consent}
+            onChange={(event) => booking.changeConsent(event.target.checked)}
+           />
+           Acepto el tratamiento de mis datos personales
+          </Label>
+         )}
          <Button type='button'
           className="w-full h-11"
-          disabled={!booking.consent || booking.confirming}
+          disabled={(booking.consentRequired && !booking.consent) || booking.confirming}
           onClick={handleConfirm}
          >{booking.confirming ? 'Confirmando' : 'Confirmar cita'}</Button>
+
+
         </>
 
        ) : <div className='flex flex-col gap-3 border-t pt-4'>

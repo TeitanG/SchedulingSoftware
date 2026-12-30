@@ -44,12 +44,33 @@ for ($i = 0; $i -lt 30 -and -not $ready; $i++) {
 if (-not $ready) { throw "PostgreSQL is not ready. Check 'docker compose logs db'." }
 
 # --- 2. API and frontend, sharing this terminal ---
-$processes = @()
-try {
-    $processes += Start-Process $python -ArgumentList '-m', 'uvicorn', 'main:app', '--reload' `
+# This script restarts the API when a file changes, instead of uvicorn --reload: on
+# Windows, uvicorn reloads by sending Ctrl+C to the whole terminal, which would also
+# stop Vite and this script.
+function Start-Api {
+    Start-Process $python -ArgumentList '-m', 'uvicorn', 'main:app' `
         -WorkingDirectory $backend -NoNewWindow -PassThru
+}
+
+function Stop-Tree($process) {
+    # /T also stops the children: the venv's python.exe starts the real one
+    if ($process -and -not $process.HasExited) { taskkill /PID $process.Id /T /F *> $null }
+}
+
+# Changes when a backend file is saved, created, renamed or deleted
+function Get-BackendState {
+    $files = @(Get-ChildItem (Join-Path $backend 'App') -Recurse -Filter *.py -ErrorAction SilentlyContinue)
+    $files += @(Get-Item (Join-Path $backend 'main.py'), (Join-Path $backend '.env') -ErrorAction SilentlyContinue)
+    ($files | ForEach-Object { "$($_.FullName)|$($_.LastWriteTimeUtc.Ticks)" }) -join "`n"
+}
+
+$api = $null
+$web = $null
+try {
+    $state = Get-BackendState
+    $api = Start-Api
     # Vite runs through node, not npm: npm.cmd asks "Terminate batch job (Y/N)?" on Ctrl+C
-    $processes += Start-Process node -ArgumentList 'node_modules/vite/bin/vite.js' `
+    $web = Start-Process node -ArgumentList 'node_modules/vite/bin/vite.js' `
         -WorkingDirectory $frontend -NoNewWindow -PassThru
 
     Write-Host ''
@@ -58,13 +79,28 @@ try {
     Write-Host 'Ctrl+C to stop both' -ForegroundColor Green
     Write-Host ''
 
-    # If one of them dies, stop the other too
-    while (-not ($processes | Where-Object HasExited)) { Start-Sleep -Milliseconds 500 }
-    Write-Host 'The API or the frontend stopped: closing the other one.' -ForegroundColor Yellow
+    $warned = $false
+    while (-not $web.HasExited) {
+        Start-Sleep -Milliseconds 500
+
+        $newState = Get-BackendState
+        if ($newState -ne $state) {
+            $state = $newState
+            Write-Host 'Backend changed: restarting the API...' -ForegroundColor Cyan
+            Stop-Tree $api
+            $api = Start-Api
+            $warned = $false
+        }
+        elseif ($api.HasExited -and -not $warned) {
+            # Usually an error in the code (see above): wait for the next save
+            Write-Host 'The API stopped. Fix the error and save: it will start again.' -ForegroundColor Yellow
+            $warned = $true
+        }
+    }
+    Write-Host 'The frontend stopped: closing the API.' -ForegroundColor Yellow
 }
 finally {
-    # Runs on Ctrl+C too. /T also stops the children (uvicorn --reload creates one)
-    foreach ($process in $processes) {
-        if (-not $process.HasExited) { taskkill /PID $process.Id /T /F *> $null }
-    }
+    # Runs on Ctrl+C too
+    Stop-Tree $api
+    Stop-Tree $web
 }

@@ -156,3 +156,16 @@ class CustomerService:
         return self.repo.update(
             customer, {"consent_version": CONSENT_VERSION, "consent_at": now}
         )
+
+    def is_consent_required(
+        self, *, business_id: uuid.UUID, user_id: uuid.UUID
+    ) -> bool:
+
+        customer = self.repo.get_by_user_and_business(
+            business_id=business_id, user_id=user_id
+        )
+
+        if customer is None:
+            return True
+
+        return needs_consent(customer, utc_now())

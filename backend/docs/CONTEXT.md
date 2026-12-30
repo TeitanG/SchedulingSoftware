@@ -55,7 +55,7 @@ frontend/                             ← React 19 + TypeScript + Vite + ESLint 
     ├── types/booking.ts              ← tipos copiados a mano de los schemas Booking...Public
     ├── api/booking.ts                ← todas las llamadas a la API; si la respuesta no es ok, lanzan ApiError
     ├── api/auth.ts                   ← login (devuelve el access token) y register (crea la cuenta); sus tipos, en types/auth.ts
-    ├── api/errors.ts                 ← ApiError (Error con el status HTTP, para distinguir un 404 de otros fallos)
+    ├── api/errors.ts                 ← ApiError (Error con el status HTTP y detail, el mensaje del backend o null) y toApiError (lo crea leyendo el cuerpo; hoy solo lo usa createAppointment)
     ├── pages/                        ← una página por URL: HomePage (/), BookingPage (/book/:slug), NotFoundPage (*, y negocio inexistente)
     ├── components/                   ← Layout (cabecera + <Outlet />) y piezas de una página (ServiceList, ProviderList, DayList, SlotList, StepProgress (barra de pasos), SelectionLine (lo ya elegido), BookingSummary (resumen antes de confirmar), LoginForm y RegisterForm (entrar o crear cuenta dentro del paso Confirmar), BookingSuccess (cita creada, con el booking_code), BookingPageSkeleton)
     │   └── ui/                       ← componentes de shadcn (button, card, input, label, skeleton): generados, se importan con @/components/ui/...
@@ -109,7 +109,7 @@ customers	/businesses/{business_id}/customers	✅ (user_id opcional, nunca del J
 appointments	/businesses/{business_id}/appointments	✅ (cita + primera fila de historial en una sola transacción, FOR UPDATE del proveedor)
 appointments_status_history	/businesses/{business_id}/appointments/{appointment_id}/history	✅ (solo inserción; changed_by opcional)
 auth	/auth/login, /auth/me	⏳ En curso (ver sección 6)
-booking (público)	/book/{slug}, /book/{slug}/services, /book/{slug}/services/{service_id}/providers, /book/{slug}/slots, /book/{slug}/days, /book/{slug}/appointments	✅ lectura sin token y POST de la cita con cuenta (token obligatorio); schemas propios. Falta: reserva sin cuenta
+booking (público)	/book/{slug}, /book/{slug}/services, /book/{slug}/services/{service_id}/providers, /book/{slug}/slots, /book/{slug}/days, /book/{slug}/consent (con token: ¿debe aceptar el tratamiento de datos?), /book/{slug}/appointments	✅ lectura sin token y POST de la cita con cuenta (token obligatorio); schemas propios. Falta: reserva sin cuenta
 
 Las reglas de las citas (ends_at calculado por el servidor, zona horaria, capacidad, transiciones de estado, booking_code) están en DECISIONS.md → "Citas".
 6. En curso: login y autorización
@@ -163,7 +163,7 @@ El detalle de cada paso está en la lista personal de pendientes (docs/TODO.md, 
 
 8. Comandos del día a día
 
-Todo a la vez (desde la raíz del repo, en PowerShell): .\dev.ps1 arranca Docker, la base de datos, la API y el frontend en una sola terminal; Ctrl+C para la API y el frontend (la base de datos sigue). No aplica migraciones ni instala dependencias.
+Todo a la vez (desde la raíz del repo, en PowerShell): .\dev.ps1 arranca Docker, la base de datos, la API y el frontend en una sola terminal; Ctrl+C para la API y el frontend (la base de datos sigue). Reinicia la API al guardar un archivo del backend y aguanta los errores de código (sin uvicorn --reload, que en Windows manda Ctrl+C a toda la terminal). No aplica migraciones ni instala dependencias.
 
 Para montar el proyecto desde cero en otro computador (Git, Python 3.13, Docker, .env, migraciones): docs/clonegit.md (guía personal, fuera de Git).
 

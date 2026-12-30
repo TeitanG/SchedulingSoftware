@@ -37,6 +37,7 @@ export const useBookingSelection = () => {
  const [consent, setConsent] = useState<boolean>(false)
  const [confirming, setConfirming] = useState<boolean>(false)
  const [isRegistering, setIsRegistering] = useState(false)
+ const [consentRequired, setConsentRequired] = useState(true)
 
 
  const step = getStep(selectedService, selectedProvider, selectedDay, selectedSlot)
@@ -53,6 +54,7 @@ export const useBookingSelection = () => {
 
    case 'slot':
     setSelectedDay(null)
+    setConfirmError(null)
     break
 
    case 'confirm':
@@ -60,6 +62,16 @@ export const useBookingSelection = () => {
     setConfirmError(null)
     break
   }
+ }
+
+ function reset() {
+  setSelectedService(null)
+  setSelectedProvider(null)
+  setSelectedDay(null)
+  setSelectedSlot(null)
+  setAppointment(null)
+  setConfirmError(null)
+  setConsent(false)
  }
 
  function selectService(service: BookingService) {
@@ -72,6 +84,7 @@ export const useBookingSelection = () => {
 
  function selectSlot(slot: BookingSlot) {
   setSelectedSlot(slot)
+  setConfirmError(null)
  }
  function selectProvider(provider: BookingProvider) {
   setSelectedProvider(provider)
@@ -94,17 +107,26 @@ export const useBookingSelection = () => {
  function changeRegistering(registering: boolean) {
   setIsRegistering(registering)
  }
+ function changeConsentRequired(consent: boolean) {
+  setConsentRequired(consent)
+ }
+
+
+
 
  return {
   appointment,
   back,
   changeConfirming,
   changeConsent,
+  changeConsentRequired,
   changeRegistering,
   confirmError,
   confirming,
   consent,
+  consentRequired,
   isRegistering,
+  reset,
   saveAppointment,
   selectDay,
   selectedDay,
