@@ -15,6 +15,7 @@ Driver	psycopg[binary] (psycopg 3)
 Migraciones	Alembic
 Config	pydantic-settings (App/config.py, lee .env)
 Base de datos	PostgreSQL 17 en Docker (docker-compose.yml en la raíz del repo)
+Correo (desarrollo)	Mailpit en Docker: SMTP en localhost:1025, buzón en http://localhost:8025
 Docs de la API	Scalar en /scalar
 Calidad	Ruff (lint/format) y Pyright (tipos)
 
@@ -36,6 +37,7 @@ backend/
 ├── main.py
 ├── alembic.ini / alembic/            ← migraciones (env.py usa get_settings y SQLModel.metadata)
 ├── scripts/print_ddl.py              ← imprime el CREATE TABLE / CREATE INDEX de todos los modelos
+├── scripts/send_test_email.py        ← envía un correo de prueba a Mailpit
 └── App/
     ├── config.py                     ← Settings (pydantic-settings) + get_settings()
     ├── security.py                   ← hash de contraseñas (Argon2, pwdlib) y JWT (PyJWT)
